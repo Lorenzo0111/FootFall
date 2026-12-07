@@ -17,24 +17,37 @@ const asT3 = (s: string | null | undefined): `t3_${string}` | null =>
 export const postIdFor = async (day: string): Promise<string | null> =>
   (await redis.hGet(K.meta(day), 'postId')) ?? null;
 
+const POST_LOCK_TTL_S = 60;
+
 /** Create the daily post once. Concurrent or repeated calls return the same post. */
 export const ensureDailyPost = async (day: string): Promise<string | null> => {
   await ensureDay(day);
   const existing = await postIdFor(day);
   if (existing) return existing;
   const ticket = await redis.incrBy(K.postLock(day), 1);
+  // Expire the lock so a crash between here and the release below can't block the day forever.
+  await redis.expire(K.postLock(day), POST_LOCK_TTL_S);
   if (ticket > 1) return null; // someone else is creating it right now
-  const mod = MODIFIER_INFO[generateDay(day).layout.modifier];
-  const post = await reddit.submitCustomPost({
-    title: `Footfall · ${prettyDay(day)} · ${mod.name}`,
-    entry: 'default',
-    postData: { day },
-    textFallback: {
-      text: `Today's Footfall maze (${mod.name}). Every step wears the floor; worn tiles collapse into walls. Open this post on new Reddit or the app to play.`,
-    },
-  });
-  await Promise.all([redis.hSet(K.meta(day), { postId: post.id }), redis.set(K.post(post.id), day)]);
-  return post.id;
+  // Another call may have finished creating the post between our first check and taking the lock.
+  const raced = await postIdFor(day);
+  if (raced) return raced;
+  try {
+    const mod = MODIFIER_INFO[generateDay(day).layout.modifier];
+    const post = await reddit.submitCustomPost({
+      title: `Footfall · ${prettyDay(day)} · ${mod.name}`,
+      entry: 'default',
+      postData: { day },
+      textFallback: {
+        text: `Today's Footfall maze (${mod.name}). Every step wears the floor; worn tiles collapse into walls. Open this post on new Reddit or the app to play.`,
+      },
+    });
+    await Promise.all([redis.hSet(K.meta(day), { postId: post.id }), redis.set(K.post(post.id), day)]);
+    return post.id;
+  } catch (e) {
+    console.error('Footfall: daily post creation failed', e);
+    await redis.del(K.postLock(day)); // allow a retry on the next call
+    throw e;
+  }
 };
 
 const runsOf = async (day: string): Promise<Record<string, RunResult>> => {
