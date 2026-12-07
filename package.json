@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Footfall: one maze a day for the whole subreddit. Every step wears the floor; the crowd wears it down.",
-  "license": "BSD-3-Clause",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=24.0.0"

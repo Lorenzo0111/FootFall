@@ -177,4 +177,4 @@ All graphics are drawn in code (Canvas 2D and CSS) and all sounds are synthesize
 
 ## License
 
-[BSD-3-Clause](LICENSE)
+[MIT](LICENSE). Parts derived from the Devvit template keep their original BSD-3-Clause notice, see [NOTICE](NOTICE).
