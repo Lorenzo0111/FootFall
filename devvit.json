@@ -1,0 +1,115 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "footfall-maze",
+  "post": {
+    "dir": "dist/client",
+    "entrypoints": {
+      "default": {
+        "entry": "splash.html",
+        "height": "tall"
+      },
+      "game": {
+        "entry": "game.html"
+      }
+    }
+  },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
+  "permissions": {
+    "redis": true,
+    "realtime": true,
+    "reddit": {
+      "enable": true,
+      "scope": "user",
+      "asUser": ["SUBMIT_COMMENT"]
+    }
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "Footfall: open today's maze",
+        "description": "Creates today's post if it doesn't exist yet",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-today"
+      },
+      {
+        "label": "Footfall: summon demo ghosts",
+        "description": "Bots that walk today's maze (labelled as ghosts)",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/ghosts"
+      },
+      {
+        "label": "Footfall: build demo archive",
+        "description": "Simulate past days so the fossil archive isn't empty",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/archive"
+      }
+    ]
+  },
+  "forms": {
+    "ghostsForm": "/internal/form/ghosts",
+    "archiveForm": "/internal/form/archive"
+  },
+  "triggers": {
+    "onAppInstall": "/internal/triggers/on-app-install",
+    "onAppUpgrade": "/internal/triggers/on-app-upgrade"
+  },
+  "scheduler": {
+    "tasks": {
+      "daily-rollover": {
+        "endpoint": "/internal/scheduler/daily-rollover",
+        "cron": "0 0 * * *"
+      },
+      "ghost-trickle": {
+        "endpoint": "/internal/scheduler/ghost-trickle",
+        "cron": "*/15 * * * *"
+      }
+    }
+  },
+  "settings": {
+    "subreddit": {
+      "wearK": {
+        "type": "number",
+        "label": "Wear factor k",
+        "helpText": "Collapse threshold = max(min threshold, ceil(k × √explorers today)). Higher = slower collapses.",
+        "defaultValue": 1.5
+      },
+      "minThreshold": {
+        "type": "number",
+        "label": "Minimum collapse threshold",
+        "helpText": "Steps needed to collapse a tile in small communities (2–3 recommended).",
+        "defaultValue": 3
+      },
+      "erosionHours": {
+        "type": "number",
+        "label": "Wall erosion (hours)",
+        "helpText": "Sealed walls older than this crumble back into cracked floor. 0 disables erosion.",
+        "defaultValue": 6
+      },
+      "ghostsPerHour": {
+        "type": "number",
+        "label": "Demo ghosts per hour",
+        "helpText": "For demo communities only: labelled bot walkers per hour. 0 = off.",
+        "defaultValue": 0
+      },
+      "assignFlair": {
+        "type": "boolean",
+        "label": "Give players a Footfall flair",
+        "helpText": "Pathfinder, Wallmaker, Relic Hunter… with their streak.",
+        "defaultValue": true
+      }
+    }
+  },
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "vite build"
+  },
+  "dev": {
+    "subreddit": "footfall_maze_dev"
+  }
+}
