@@ -11,6 +11,8 @@ export const K = {
   fossil: (d: string) => `day:${d}:fossil`,
   fossilComment: (d: string) => `day:${d}:fossil-comment`,
   postLock: (d: string) => `day:${d}:post-lock`,
+  /** username → permalink of their share comment ('' while posting). */
+  shared: (d: string) => `day:${d}:shared`,
   weekLb: (w: string) => `week:${w}:lb`,
   bestStreakLb: () => 'lb:best-streak',
   user: (name: string) => `user:${name}`,

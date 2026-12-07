@@ -191,13 +191,29 @@ api.post('/share', async (c) => {
       `🧱 sealed ${run.sealed.length} · era ×${run.score.era.toFixed(2)}`;
     const grid = asMarkdownLines(runEmojiGrid(rec.grid, rec.layout, run.path, run.relics));
     const body = `${head}  \n${sub}\n\n${grid}`;
+    // One share per user per day: the hash field doubles as a lock while the comment is being posted.
+    const claimed = await redis.hSetNX(K.shared(day), username, '');
+    if (!claimed) {
+      const saved = await redis.hGet(K.shared(day), username);
+      return c.json<ShareResponse>({
+        ok: true,
+        message: "You already shared today's walk.",
+        ...(saved ? { commentUrl: saved } : {}),
+      });
+    }
     let comment;
     try {
-      comment = await reddit.submitComment({ id: postId, text: body, runAs: 'USER' });
+      try {
+        comment = await reddit.submitComment({ id: postId, text: body, runAs: 'USER' });
+      } catch (e) {
+        console.warn('Footfall: comment as user failed, falling back to app account', e);
+        comment = await reddit.submitComment({ id: postId, text: `u/${username} walked the maze:\n\n${body}`, runAs: 'APP' });
+      }
     } catch (e) {
-      console.warn('Footfall: comment as user failed, falling back to app account', e);
-      comment = await reddit.submitComment({ id: postId, text: `u/${username} walked the maze:\n\n${body}`, runAs: 'APP' });
+      await redis.hDel(K.shared(day), [username]); // let the player try again
+      throw e;
     }
+    await redis.hSet(K.shared(day), { [username]: comment.permalink });
     return c.json<ShareResponse>({ ok: true, message: 'Result shared in the comments!', commentUrl: comment.permalink });
   } catch (e) {
     return fail(c, e);

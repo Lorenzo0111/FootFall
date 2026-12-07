@@ -22,6 +22,7 @@ import type { BoardRenderer } from './render/board';
 import { Board } from './ui/Board';
 import { Archive, Leaderboard, Profile } from './ui/Panels';
 import { ResultPanel, type ResultView } from './ui/Result';
+import { ShareButton, type ShareState } from './ui/ShareButton';
 import { Tutorial } from './ui/Tutorial';
 import { Btn, Countdown, DPad, fmt, ModifierChip, SoundToggle, Tabs, timeAgo, Wordmark } from './ui/widgets';
 import { Walk } from './walk';
@@ -100,7 +101,7 @@ const App = () => {
   const [showTut, setShowTut] = useState(!seenTutorial());
   const [limitHit, setLimitHit] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [sharing, setSharing] = useState(false);
+  const [share, setShare] = useState<ShareState>({ sharing: false, shared: false, commentUrl: null });
   const [lbKey, setLbKey] = useState(0);
   const [, setWalkTick] = useState(0);
   const [pastFossil, setPastFossil] = useState<FossilResponse | null>(null);
@@ -354,15 +355,17 @@ const App = () => {
 
   // ── Actions ───────────────────────────────────────────────────────────────
 
-  const share = async () => {
-    setSharing(true);
+  const shareRun = async () => {
+    if (share.sharing || share.shared) return;
+    setShare((s) => ({ ...s, sharing: true }));
     try {
       const r = await api.share();
       showToast(r.message);
+      // Covers both a fresh share and "already shared": either way the button becomes a link to the comment.
+      setShare({ sharing: false, shared: r.ok, commentUrl: r.commentUrl ?? null });
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Could not share');
-    } finally {
-      setSharing(false);
+      setShare((s) => ({ ...s, sharing: false }));
     }
   };
 
@@ -592,8 +595,8 @@ const App = () => {
       {screen.kind === 'result' && (
         <ResultPanel
           view={screen.view}
-          onShare={screen.view.official ? () => void share() : undefined}
-          sharing={sharing}
+          onShare={screen.view.official ? () => void shareRun() : undefined}
+          share={share}
           onPractice={() => beginPractice()}
           onHome={() => setScreen({ kind: 'home' })}
         />
@@ -650,9 +653,7 @@ const App = () => {
                   </div>
                 </div>
                 <div className="row wrap center">
-                  <Btn onClick={() => void share()} disabled={sharing}>
-                    {sharing ? 'Posting…' : 'Share in comments'}
-                  </Btn>
+                  <ShareButton share={share} onShare={() => void shareRun()} />
                   <Btn kind="secondary" onClick={() => beginPractice()}>
                     Practice walk
                   </Btn>

@@ -1,4 +1,5 @@
 import type { RunResult } from '../../shared/api';
+import { ShareButton, type ShareState } from './ShareButton';
 import { Btn, CountUp, fmt } from './widgets';
 
 export type ResultView = {
@@ -13,7 +14,7 @@ export type ResultView = {
 export const ResultPanel = (props: {
   view: ResultView;
   onShare?: (() => void) | undefined;
-  sharing?: boolean;
+  share?: ShareState;
   onPractice: () => void;
   onHome: () => void;
 }) => {
@@ -80,11 +81,7 @@ export const ResultPanel = (props: {
       )}
       {props.view.note && <p className="muted small center">{props.view.note}</p>}
       <div className="row wrap center">
-        {official && props.onShare && (
-          <Btn onClick={props.onShare} disabled={props.sharing ?? false}>
-            {props.sharing ? 'Posting…' : 'Share in comments'}
-          </Btn>
-        )}
+        {official && props.onShare && props.share && <ShareButton share={props.share} onShare={props.onShare} />}
         <Btn kind="secondary" onClick={props.onPractice}>
           Practice again
         </Btn>
