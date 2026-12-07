@@ -4,7 +4,8 @@ import { MODIFIER_INFO, shortDay } from '../../shared/core/dates';
 import { generateDay } from '../../shared/core/maze';
 import { api } from '../api';
 import { BoardRenderer } from '../render/board';
-import { fmt, Tabs } from './widgets';
+import { fmt } from './format';
+import { Tabs } from './widgets';
 
 const who = (name: string) => (name === 'ghost' ? '👻 demo ghost' : `u/${name}`);
 

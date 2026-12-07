@@ -1,6 +1,7 @@
 import type { RunResult } from '../../shared/api';
 import { ShareButton, type ShareState } from './ShareButton';
-import { Btn, CountUp, fmt } from './widgets';
+import { fmt } from './format';
+import { Btn, CountUp } from './widgets';
 
 export type ResultView = {
   official: boolean;

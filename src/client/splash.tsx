@@ -10,7 +10,8 @@ import { replayRun } from '../shared/core/run';
 import { api } from './api';
 import type { GhostWalker } from './render/board';
 import { Board } from './ui/Board';
-import { fmt, ModifierChip, Wordmark } from './ui/widgets';
+import { fmt } from './ui/format';
+import { ModifierChip, Wordmark } from './ui/widgets';
 
 const GHOST_MS = 140;
 
