@@ -8,17 +8,24 @@ import { getGhostsPerHour } from '../core/settings';
 
 export const internal = new Hono();
 
-const postUrl = (postId: string) => `https://reddit.com/r/${context.subredditName}/comments/${postId.replace(/^t3_/, '')}`;
+const postUrl = (postId: string) =>
+  `https://reddit.com/r/${context.subredditName}/comments/${postId.replace(/^t3_/, '')}`;
 
 // ── Triggers ────────────────────────────────────────────────────────────────
 
 internal.post('/triggers/on-app-install', async (c) => {
   try {
     const { postId } = await rollover();
-    return c.json<TriggerResponse>({ status: 'success', message: `Footfall installed; today's post ${postId}` });
+    return c.json<TriggerResponse>({
+      status: 'success',
+      message: `Footfall installed; today's post ${postId}`,
+    });
   } catch (e) {
     console.error('Footfall install failed', e);
-    return c.json<TriggerResponse>({ status: 'error', message: 'Failed to create the first maze' }, 400);
+    return c.json<TriggerResponse>(
+      { status: 'error', message: 'Failed to create the first maze' },
+      400
+    );
   }
 });
 
@@ -63,7 +70,10 @@ internal.post('/scheduler/ghost-trickle', async (c) => {
 internal.post('/menu/post-today', async (c) => {
   try {
     const { postId } = await rollover();
-    if (!postId) return c.json<UiResponse>({ showToast: 'Today’s maze is being created, try again in a moment.' });
+    if (!postId)
+      return c.json<UiResponse>({
+        showToast: 'Today’s maze is being created, try again in a moment.',
+      });
     return c.json<UiResponse>({ navigateTo: postUrl(postId) });
   } catch (e) {
     console.error(e);
@@ -91,7 +101,9 @@ internal.post('/form/ghosts', async (c) => {
   try {
     const { count } = await c.req.json<{ count?: number }>();
     const r = await runGhosts(dayKey(), typeof count === 'number' ? count : 10);
-    return c.json<UiResponse>({ showToast: `👻 Ghosts walked. ${r.sealed} sealed, ${r.cracked} cracked.` });
+    return c.json<UiResponse>({
+      showToast: `👻 Ghosts walked. ${r.sealed} sealed, ${r.cracked} cracked.`,
+    });
   } catch (e) {
     console.error(e);
     return c.json<UiResponse>({ showToast: 'Ghosts got lost, try again.' }, 400);
@@ -104,7 +116,8 @@ internal.post('/menu/archive', async (c) =>
       name: 'archiveForm',
       form: {
         title: 'Build demo archive',
-        description: 'Simulates past days with labelled ghosts so the fossil archive is not empty. Existing days are kept.',
+        description:
+          'Simulates past days with labelled ghosts so the fossil archive is not empty. Existing days are kept.',
         fields: [
           { name: 'days', label: 'Days back (max 14)', type: 'number', defaultValue: 5 },
           { name: 'ghosts', label: 'Ghosts per day', type: 'number', defaultValue: 40 },
@@ -122,7 +135,9 @@ internal.post('/form/archive', async (c) => {
       typeof days === 'number' ? days : 5,
       Math.max(1, Math.min(300, typeof ghosts === 'number' ? ghosts : 40))
     );
-    return c.json<UiResponse>({ showToast: made.length ? `🦴 Fossils added: ${made.join(', ')}` : 'Archive already full.' });
+    return c.json<UiResponse>({
+      showToast: made.length ? `🦴 Fossils added: ${made.join(', ')}` : 'Archive already full.',
+    });
   } catch (e) {
     console.error(e);
     return c.json<UiResponse>({ showToast: 'Could not build the archive' }, 400);

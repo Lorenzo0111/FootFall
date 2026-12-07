@@ -1,6 +1,8 @@
 import type { Modifier } from './tiles';
 
-const DAY_MS = 86_400_000;
+export const MINUTE_MS = 60_000;
+export const HOUR_MS = 3_600_000;
+export const DAY_MS = 86_400_000;
 
 /** UTC day key, e.g. "2026-11-16". */
 export const dayKey = (date: Date | number = Date.now()): string =>

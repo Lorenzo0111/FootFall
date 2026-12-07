@@ -108,7 +108,11 @@ api.post('/run/start', async (c) => {
 api.post('/run/submit', async (c) => {
   try {
     const body = await c.req.json<SubmitRequest>();
-    if (typeof body.moves !== 'string' || body.moves.length > 2000 || typeof body.durationMs !== 'number') {
+    if (
+      typeof body.moves !== 'string' ||
+      body.moves.length > 2000 ||
+      typeof body.durationMs !== 'number'
+    ) {
       throw new UserError('Malformed run');
     }
     const [day, username] = await Promise.all([dayForRequest(), needUser()]);
@@ -129,10 +133,15 @@ api.get('/leaderboard', async (c) => {
     const q = c.req.query('scope');
     const scope: LeaderboardScope = q === 'week' || q === 'streak' ? q : 'day';
     const day = await dayForRequest();
-    const key = scope === 'day' ? K.dayLb(day) : scope === 'week' ? K.weekLb(weekKey(day)) : K.bestStreakLb();
+    const key =
+      scope === 'day' ? K.dayLb(day) : scope === 'week' ? K.weekLb(weekKey(day)) : K.bestStreakLb();
     const username = context.username ?? null;
     const top = await redis.zRange(key, 0, 9, { by: 'rank', reverse: true });
-    const entries: LeaderboardEntry[] = top.map((t, i) => ({ rank: i + 1, name: t.member, score: t.score }));
+    const entries: LeaderboardEntry[] = top.map((t, i) => ({
+      rank: i + 1,
+      name: t.member,
+      score: t.score,
+    }));
     let me: LeaderboardEntry | null = null;
     if (username) {
       const [rank, score] = await Promise.all([rankOf(key, username), redis.zScore(key, username)]);
@@ -207,14 +216,22 @@ api.post('/share', async (c) => {
         comment = await reddit.submitComment({ id: postId, text: body, runAs: 'USER' });
       } catch (e) {
         console.warn('Footfall: comment as user failed, falling back to app account', e);
-        comment = await reddit.submitComment({ id: postId, text: `u/${username} walked the maze:\n\n${body}`, runAs: 'APP' });
+        comment = await reddit.submitComment({
+          id: postId,
+          text: `u/${username} walked the maze:\n\n${body}`,
+          runAs: 'APP',
+        });
       }
     } catch (e) {
       await redis.hDel(K.shared(day), [username]); // let the player try again
       throw e;
     }
     await redis.hSet(K.shared(day), { [username]: comment.permalink });
-    return c.json<ShareResponse>({ ok: true, message: 'Result shared in the comments!', commentUrl: comment.permalink });
+    return c.json<ShareResponse>({
+      ok: true,
+      message: 'Result shared in the comments!',
+      commentUrl: comment.permalink,
+    });
   } catch (e) {
     return fail(c, e);
   }

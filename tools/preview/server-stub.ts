@@ -43,7 +43,8 @@ const z = (k: string) => {
   if (!m) zsets.set(k, (m = new Map()));
   return m;
 };
-const sorted = (k: string) => [...z(k).entries()].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
+const sorted = (k: string) =>
+  [...z(k).entries()].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
 
 const ops = {
   get: async (k: string) => strings.get(k),
@@ -52,7 +53,8 @@ const ops = {
     strings.set(k, v);
     return 'OK';
   },
-  exists: async (...keys: string[]) => keys.filter((k) => strings.has(k) || hashes.has(k) || zsets.has(k)).length,
+  exists: async (...keys: string[]) =>
+    keys.filter((k) => strings.has(k) || hashes.has(k) || zsets.has(k)).length,
   del: async (...keys: string[]) => {
     for (const k of keys) {
       strings.delete(k);
@@ -154,9 +156,14 @@ export const reddit = {
   },
   submitComment: async (o: { id: string; text: string; runAs?: string }) => {
     console.log(`[preview] comment on ${o.id} as ${o.runAs}:\n${o.text}\n`);
-    return { id: 't1_preview', permalink: '/r/footfall_dev/comments/preview/c', distinguish: async () => undefined };
+    return {
+      id: 't1_preview',
+      permalink: '/r/footfall_dev/comments/preview/c',
+      distinguish: async () => undefined,
+    };
   },
-  setUserFlair: async (o: { username: string; text?: string }) => console.log(`[preview] flair u/${o.username}: ${o.text}`),
+  setUserFlair: async (o: { username: string; text?: string }) =>
+    console.log(`[preview] flair u/${o.username}: ${o.text}`),
 };
 
 export const realtime = {

@@ -1,3 +1,4 @@
+import { HOUR_MS } from './dates';
 import { isProtected } from './maze';
 import { isSolvable } from './path';
 import { countTiles, type Layout, setTile, TILE } from './tiles';
@@ -25,7 +26,8 @@ export const RUN_RULES = {
 export const collapseThreshold = (players: number, t: Tuning = DEFAULT_TUNING): number =>
   Math.max(t.minThreshold, Math.ceil(t.k * Math.sqrt(Math.max(0, players))));
 
-export const stepLimitFor = (minCost: number): number => Math.max(12, Math.ceil(minCost * RUN_RULES.stepLimitFactor));
+export const stepLimitFor = (minCost: number): number =>
+  Math.max(12, Math.ceil(minCost * RUN_RULES.stepLimitFactor));
 
 export const sealedFraction = (grid: string, layout: Layout): number =>
   layout.collapsible > 0 ? countTiles(grid, TILE.SEALED) / layout.collapsible : 0;
@@ -57,7 +59,11 @@ export const resolveCollapses = (
   const candidates: number[] = [];
   for (let i = 0; i < grid.length; i++) {
     const ch = grid[i];
-    if ((ch === TILE.OPEN || ch === TILE.CRACKED) && (wear[i] ?? 0) >= threshold && !isProtected(layout, grid, i)) {
+    if (
+      (ch === TILE.OPEN || ch === TILE.CRACKED) &&
+      (wear[i] ?? 0) >= threshold &&
+      !isProtected(layout, grid, i)
+    ) {
       candidates.push(i);
     }
   }
@@ -87,7 +93,7 @@ export const applyErosion = (
 ): { grid: string; wear: number[]; events: TileEvent[] } => {
   const out = wear.slice();
   if (t.erosionHours <= 0) return { grid, wear: out, events: [] };
-  const maxAge = t.erosionHours * 3_600_000;
+  const maxAge = t.erosionHours * HOUR_MS;
   let g = grid;
   const events: TileEvent[] = [];
   for (const [i, at] of sealedAt) {

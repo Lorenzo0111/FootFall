@@ -33,8 +33,10 @@ export const api = {
   state: () => call<StateResponse>('/api/state'),
   splash: () => call<SplashResponse>('/api/splash'),
   start: () => call<StartResponse>('/api/run/start', { method: 'POST', body: '{}' }),
-  submit: (req: SubmitRequest) => call<SubmitResponse>('/api/run/submit', { method: 'POST', body: JSON.stringify(req) }),
-  leaderboard: (scope: LeaderboardScope) => call<LeaderboardResponse>(`/api/leaderboard?scope=${scope}`),
+  submit: (req: SubmitRequest) =>
+    call<SubmitResponse>('/api/run/submit', { method: 'POST', body: JSON.stringify(req) }),
+  leaderboard: (scope: LeaderboardScope) =>
+    call<LeaderboardResponse>(`/api/leaderboard?scope=${scope}`),
   fossil: (day: string) => call<FossilResponse>(`/api/fossil/${day}`),
   archive: () => call<ArchiveResponse>('/api/archive'),
   today: () => call<{ postId: string | null }>('/api/today'),

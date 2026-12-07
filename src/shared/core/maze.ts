@@ -1,17 +1,7 @@
 import { modifierFor } from './dates';
 import { findPath, floodDistance, isSolvable } from './path';
 import { createRng, type Rng } from './rng';
-import {
-  ARROW_OF,
-  DIR_LIST,
-  type Dir,
-  idx,
-  type Layout,
-  neighbor,
-  TILE,
-  xOf,
-  yOf,
-} from './tiles';
+import { ARROW_OF, DIR_LIST, type Dir, idx, type Layout, neighbor, TILE, xOf, yOf } from './tiles';
 
 export const GEN = {
   /** Share of dead ends that get knocked through (braiding). */
@@ -24,7 +14,8 @@ export const GEN = {
 
 export type GeneratedDay = { layout: Layout; grid: string };
 
-const isRoom = (i: number, size: number): boolean => xOf(i, size) % 2 === 1 && yOf(i, size) % 2 === 1;
+const isRoom = (i: number, size: number): boolean =>
+  xOf(i, size) % 2 === 1 && yOf(i, size) % 2 === 1;
 const isInterior = (i: number, size: number): boolean => {
   const x = xOf(i, size);
   const y = yOf(i, size);
@@ -67,7 +58,8 @@ const carve = (g: string[], size: number, rng: Rng, start: number): void => {
 const braid = (g: string[], size: number, rng: Rng, protect: ReadonlySet<number>): void => {
   const deadEnds: number[] = [];
   for (let i = 0; i < g.length; i++) {
-    if (isRoom(i, size) && g[i] === TILE.OPEN && openNeighbors(g, i, size).length === 1) deadEnds.push(i);
+    if (isRoom(i, size) && g[i] === TILE.OPEN && openNeighbors(g, i, size).length === 1)
+      deadEnds.push(i);
   }
   rng.shuffle(deadEnds);
   for (const de of deadEnds) {
@@ -121,7 +113,9 @@ const pickRelics = (
       if (relics.length >= GEN.relics) break;
       if (relics.includes(c.i)) continue;
       const far = relics.every(
-        (r) => Math.abs(xOf(r, size) - xOf(c.i, size)) + Math.abs(yOf(r, size) - yOf(c.i, size)) >= minGap
+        (r) =>
+          Math.abs(xOf(r, size) - xOf(c.i, size)) + Math.abs(yOf(r, size) - yOf(c.i, size)) >=
+          minGap
       );
       if (far) relics.push(c.i);
     }
@@ -129,7 +123,14 @@ const pickRelics = (
   return relics;
 };
 
-const addArrows = (g: string[], size: number, rng: Rng, start: number, exit: number, protect: ReadonlySet<number>) => {
+const addArrows = (
+  g: string[],
+  size: number,
+  rng: Rng,
+  start: number,
+  exit: number,
+  protect: ReadonlySet<number>
+) => {
   const connectors: number[] = [];
   for (let i = 0; i < g.length; i++) {
     if (isConnector(i, size) && g[i] === TILE.OPEN && !protect.has(i)) connectors.push(i);
@@ -152,9 +153,18 @@ const addArrows = (g: string[], size: number, rng: Rng, start: number, exit: num
   }
 };
 
-const addKeyAndGate = (g: string[], size: number, rng: Rng, start: number, exit: number, protect: Set<number>) => {
+const addKeyAndGate = (
+  g: string[],
+  size: number,
+  rng: Rng,
+  start: number,
+  exit: number,
+  protect: Set<number>
+) => {
   // Seal the exit chamber so its only way in is a gate.
-  const entries = DIR_LIST.map((d) => neighbor(exit, d, size)).filter((n) => n >= 0 && g[n] === TILE.OPEN);
+  const entries = DIR_LIST.map((d) => neighbor(exit, d, size)).filter(
+    (n) => n >= 0 && g[n] === TILE.OPEN
+  );
   const gate = rng.pick(entries);
   for (const e of entries) if (e !== gate) g[e] = TILE.STONE;
   g[gate] = TILE.LOCK;
@@ -195,16 +205,16 @@ export const generateDay = (day: string): GeneratedDay => {
   for (const p of [start, exit]) for (const d of DIR_LIST) protect.add(neighbor(p, d, size));
   if (modifier === 'oneway') addArrows(g, size, rng, start, exit, protect);
 
-  let grid = g.join('');
+  const grid = g.join('');
   const blocked = new Set<number>(protect);
   for (let i = 0; i < grid.length; i++) if (grid[i] !== TILE.OPEN) blocked.add(i);
   const relics = pickRelics(grid, size, rng, start, exit, blocked);
 
   const layout: Layout = { day, size, start, exit, relics, modifier, collapsible: 0 };
   let collapsible = 0;
-  for (let i = 0; i < grid.length; i++) if (grid[i] === TILE.OPEN && !isProtected(layout, grid, i)) collapsible++;
+  for (let i = 0; i < grid.length; i++)
+    if (grid[i] === TILE.OPEN && !isProtected(layout, grid, i)) collapsible++;
   layout.collapsible = collapsible;
-  grid = g.join('');
   return { layout, grid };
 };
 

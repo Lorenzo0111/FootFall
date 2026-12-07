@@ -10,12 +10,14 @@ import {
 import type { FossilResponse, LiveUpdate, StateResponse } from '../shared/api';
 import { MODIFIER_INFO, prettyDay, shortDay } from '../shared/core/dates';
 import { findPath } from '../shared/core/path';
+import { displayName } from '../shared/core/players';
 import { collapseThreshold, sealedFraction, stepLimitFor } from '../shared/core/rules';
 import { countFreshTiles, scoreRun } from '../shared/core/run';
-import { countTiles, DIR_OF_ARROW, type Dir, isArrow, type Layout, TILE } from '../shared/core/tiles';
+import { countTiles, DIR_OF_ARROW, isArrow, type Layout, TILE } from '../shared/core/tiles';
 import { api } from './api';
 import { sfx, unlockAudio } from './audio';
 import type { BoardRenderer } from './render/board';
+import { P } from './render/palette';
 import { Board } from './ui/Board';
 import { Archive, Leaderboard, Profile } from './ui/Panels';
 import { ResultPanel, type ResultView } from './ui/Result';
@@ -23,10 +25,22 @@ import { ShareButton, type ShareState } from './ui/ShareButton';
 import { Tutorial } from './ui/Tutorial';
 import { fmt, timeAgo } from './ui/format';
 import { Btn, Countdown, DPad, ModifierChip, SoundToggle, Tabs, Wordmark } from './ui/widgets';
-import { Walk } from './walk';
+import { dirForKey, Walk } from './walk';
 
-type Snapshot = { grid: string; wear: number[]; minCost: number; stepLimit: number; sealedFraction: number };
-type WalkScreen = { kind: 'walk'; mode: 'official' | 'practice'; snap: Snapshot; layout: Layout; title: string };
+type Snapshot = {
+  grid: string;
+  wear: number[];
+  minCost: number;
+  stepLimit: number;
+  sealedFraction: number;
+};
+type WalkScreen = {
+  kind: 'walk';
+  mode: 'official' | 'practice';
+  snap: Snapshot;
+  layout: Layout;
+  title: string;
+};
 type Screen =
   | { kind: 'home' }
   | WalkScreen
@@ -42,33 +56,29 @@ const seenTutorial = () => {
   }
 };
 
-const isT3 = (s: string | null | undefined): s is `t3_${string}` => typeof s === 'string' && s.startsWith('t3_');
-
-const KEY_DIRS: Record<string, Dir> = {
-  ArrowUp: 'U',
-  ArrowDown: 'D',
-  ArrowLeft: 'L',
-  ArrowRight: 'R',
-  w: 'U',
-  s: 'D',
-  a: 'L',
-  d: 'R',
-  W: 'U',
-  S: 'D',
-  A: 'L',
-  D: 'R',
-};
-
-const who = (name: string) => (name === 'ghost' ? 'a demo ghost' : `u/${name}`);
+const isT3 = (s: string | null | undefined): s is `t3_${string}` =>
+  typeof s === 'string' && s.startsWith('t3_');
 
 const practiceSnapshot = (layout: Layout, grid: string, wear: number[]): Snapshot => {
   const mc = findPath(grid, layout.size, layout.start, layout.exit)?.cost ?? 0;
-  return { grid, wear, minCost: mc, stepLimit: stepLimitFor(mc), sealedFraction: sealedFraction(grid, layout) };
+  return {
+    grid,
+    wear,
+    minCost: mc,
+    stepLimit: stepLimitFor(mc),
+    sealedFraction: sealedFraction(grid, layout),
+  };
 };
 
 const tileInfo = (
   i: number,
-  view: { layout: Layout; grid: string; wear: number[]; threshold: number; sealed: StateResponse['sealed'] }
+  view: {
+    layout: Layout;
+    grid: string;
+    wear: number[];
+    threshold: number;
+    sealed: StateResponse['sealed'];
+  }
 ): string | null => {
   const ch = view.grid[i];
   const L = view.layout;
@@ -77,12 +87,13 @@ const tileInfo = (
   if (L.relics.includes(i)) return '🏺 A relic: +100 points if your path picks it up.';
   if (ch === TILE.SEALED) {
     const s = view.sealed[String(i)];
-    return s ? `🧱 Sealed by ${who(s.by)} · ${timeAgo(s.at)}` : '🧱 Sealed by the crowd.';
+    return s ? `🧱 Sealed by ${displayName(s.by)} · ${timeAgo(s.at)}` : '🧱 Sealed by the crowd.';
   }
   if (ch === TILE.CRACKED) return '⚡ Cracked but load-bearing: still walkable, costs 2 steps.';
   if (ch === TILE.KEY) return '🗝️ The key. Pick it up to open the gate.';
   if (ch === TILE.LOCK) return '🚪 A bronze gate. You need the key.';
-  if (isArrow(ch)) return `➡️ Turnstile: can only be crossed going ${{ U: 'up', D: 'down', L: 'left', R: 'right' }[DIR_OF_ARROW[ch ?? ''] ?? 'R']}.`;
+  if (isArrow(ch))
+    return `➡️ Turnstile: can only be crossed going ${{ U: 'up', D: 'down', L: 'left', R: 'right' }[DIR_OF_ARROW[ch ?? ''] ?? 'R']}.`;
   if (ch === TILE.STONE) return null;
   const w = view.wear[i] ?? 0;
   if (w === 0) return '✨ Untouched floor. Walking here scores Rarity.';
@@ -99,7 +110,11 @@ export const App = () => {
   const [showTut, setShowTut] = useState(!seenTutorial());
   const [limitHit, setLimitHit] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [share, setShare] = useState<ShareState>({ sharing: false, shared: false, commentUrl: null });
+  const [share, setShare] = useState<ShareState>({
+    sharing: false,
+    shared: false,
+    commentUrl: null,
+  });
   const [lbKey, setLbKey] = useState(0);
   const [, setWalkTick] = useState(0);
   const [pastFossil, setPastFossil] = useState<FossilResponse | null>(null);
@@ -177,13 +192,18 @@ export const App = () => {
     if (last) {
       const text =
         last.kind === 'sealed'
-          ? `🧱 ${who(last.by)} sealed a corridor`
+          ? `🧱 ${displayName(last.by)} sealed a corridor`
           : last.kind === 'cracked'
-            ? `⚡ ${who(last.by)} cracked a load-bearing tile`
+            ? `⚡ ${displayName(last.by)} cracked a load-bearing tile`
             : '🌬️ An old wall crumbled back into floor';
       setTicker({ text, t: Date.now() });
     } else {
-      setTicker({ text: mine ? '👣 Your footprints are pressed into the stone' : '👣 Someone just walked the maze', t: Date.now() });
+      setTicker({
+        text: mine
+          ? '👣 Your footprints are pressed into the stone'
+          : '👣 Someone just walked the maze',
+        t: Date.now(),
+      });
     }
     setLbKey((k) => k + 1);
   }, []);
@@ -198,7 +218,12 @@ export const App = () => {
   // ── Walking ───────────────────────────────────────────────────────────────
 
   const startWalk = (mode: WalkScreen['mode'], snap: Snapshot, layout: Layout, title: string) => {
-    const next = new Walk({ grid: snap.grid, layout, stepLimit: snap.stepLimit, fog: layout.modifier === 'fog' });
+    const next = new Walk({
+      grid: snap.grid,
+      layout,
+      stepLimit: snap.stepLimit,
+      fog: layout.modifier === 'fog',
+    });
     walkRef.current = next;
     setWalk(next);
     setLimitHit(false);
@@ -224,9 +249,19 @@ export const App = () => {
   const beginPractice = (fossil?: FossilResponse) => {
     unlockAudio();
     if (fossil) {
-      startWalk('practice', practiceSnapshot(fossil.layout, fossil.grid, fossil.wear), fossil.layout, `Practice · fossil of ${shortDay(fossil.day)}`);
+      startWalk(
+        'practice',
+        practiceSnapshot(fossil.layout, fossil.grid, fossil.wear),
+        fossil.layout,
+        `Practice · fossil of ${shortDay(fossil.day)}`
+      );
     } else if (state) {
-      startWalk('practice', practiceSnapshot(state.layout, state.grid, state.wear), state.layout, 'Practice walk');
+      startWalk(
+        'practice',
+        practiceSnapshot(state.layout, state.grid, state.wear),
+        state.layout,
+        'Practice walk'
+      );
     }
   };
 
@@ -267,7 +302,13 @@ export const App = () => {
       setScreen({
         kind: 'result',
         path: r.path,
-        view: { official: false, result: r, players: state.players, relicTotal: s.layout.relics.length, username: state.me.username },
+        view: {
+          official: false,
+          result: r,
+          players: state.players,
+          relicTotal: s.layout.relics.length,
+          username: state.me.username,
+        },
       });
       return;
     }
@@ -289,7 +330,10 @@ export const App = () => {
       setScreen(resultScreen);
       const cur = stateRef.current;
       if (cur) {
-        const next = { ...cur, me: { ...cur.me, run: res.result, stats: res.stats, started: true } };
+        const next = {
+          ...cur,
+          me: { ...cur.me, run: res.result, stats: res.stats, started: true },
+        };
         stateRef.current = next;
         setState(next);
       }
@@ -314,6 +358,12 @@ export const App = () => {
     }
   };
 
+  // onFrame runs inside the render loop; read the latest finishWalk through a ref.
+  const finishWalkRef = useRef(finishWalk);
+  useEffect(() => {
+    finishWalkRef.current = finishWalk;
+  });
+
   const onFrame = useCallback((now: number) => {
     const w = walkRef.current;
     if (!w || screenRef.current.kind !== 'walk') return;
@@ -327,20 +377,19 @@ export const App = () => {
         const r = rendererRef.current;
         if (r) {
           const c = r.tileCenter(e.i);
-          r.burst(c.x, c.y, r.tileSize, 16, '#e3ad46');
+          r.burst(c.x, c.y, r.tileSize, 16, P.gold);
         }
       } else if (e.type === 'key') sfx.key();
       else if (e.type === 'limit') setLimitHit(true);
-      else if (e.type === 'exit') void finishWalk(w);
+      else if (e.type === 'exit') void finishWalkRef.current(w);
     }
     setWalkTick((n) => n + 1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  }, []);
 
   useEffect(() => {
     if (screen.kind !== 'walk') return;
     const onKey = (e: KeyboardEvent) => {
-      const d = KEY_DIRS[e.key];
+      const d = dirForKey(e.key);
       if (!d) return;
       e.preventDefault();
       unlockAudio();
@@ -464,7 +513,8 @@ export const App = () => {
         <p>
           <b>Your legs give out.</b>
           <br />
-          This walk is limited to {walking.snap.stepLimit} steps. Head back to the entrance and try a tighter route.
+          This walk is limited to {walking.snap.stepLimit} steps. Head back to the entrance and try
+          a tighter route.
         </p>
         <Btn onClick={restartWalk}>Start over</Btn>
       </div>
@@ -512,7 +562,9 @@ export const App = () => {
             <span title="Relics">
               🏺 {w.collected.size}/{walking.layout.relics.length}
             </span>
-            {walking.layout.modifier === 'keys' && <span title="Key">{w.hasKey ? '🗝️ key' : '🔒 no key'}</span>}
+            {walking.layout.modifier === 'keys' && (
+              <span title="Key">{w.hasKey ? '🗝️ key' : '🔒 no key'}</span>
+            )}
             <span className="muted small">best: {walking.snap.minCost}</span>
           </div>
         </div>
@@ -526,7 +578,8 @@ export const App = () => {
         <div className="strip">
           <span className="pulse-dot" aria-hidden={!live} />
           <span>
-            <b>{fmt(state.players)}</b> {state.players === 1 ? 'explorer' : 'explorers'}{state.ghosts > 0 && <span className="muted"> +{state.ghosts} ghosts</span>}
+            <b>{fmt(state.players)}</b> {state.players === 1 ? 'explorer' : 'explorers'}
+            {state.ghosts > 0 && <span className="muted"> +{state.ghosts} ghosts</span>}
           </span>
           <span>
             🧱 <b>{sealedCount}</b> sealed
@@ -558,7 +611,11 @@ export const App = () => {
         onFrame={onFrame}
         onRenderer={(r) => (rendererRef.current = r)}
         overlay={overlay}
-        label={walking ? 'Maze: swipe or tap to walk' : 'Today’s maze with footprint heatmap. Tap a tile to inspect it.'}
+        label={
+          walking
+            ? 'Maze: swipe or tap to walk'
+            : 'Today’s maze with footprint heatmap. Tap a tile to inspect it.'
+        }
       />
 
       {!walking && ticker && (
@@ -607,7 +664,10 @@ export const App = () => {
           <div className="row wrap center">
             <Btn onClick={() => beginPractice(fossilView)}>Practice on this fossil</Btn>
             {isT3(fossilView.postId) && fossilView.postId !== context.postId && (
-              <Btn kind="secondary" onClick={() => isT3(fossilView.postId) && navigateToPost(fossilView.postId)}>
+              <Btn
+                kind="secondary"
+                onClick={() => isT3(fossilView.postId) && navigateToPost(fossilView.postId)}
+              >
                 Open its post
               </Btn>
             )}
@@ -624,7 +684,8 @@ export const App = () => {
             {!live ? (
               <div className="panel fossil-banner">
                 <p>
-                  🦴 This maze fossilized at midnight UTC. What you see is what the crowd left behind.
+                  🦴 This maze fossilized at midnight UTC. What you see is what the crowd left
+                  behind.
                 </p>
                 {pastFossil && <FossilStats f={pastFossil} />}
                 <div className="row wrap center">
@@ -647,7 +708,9 @@ export const App = () => {
                   </div>
                   <div className="my-run-side">
                     {run.rank !== null && <span className="rank-pill">#{run.rank}</span>}
-                    {run.sealed.length > 0 && <span className="muted small">🧱 you sealed {run.sealed.length}</span>}
+                    {run.sealed.length > 0 && (
+                      <span className="muted small">🧱 you sealed {run.sealed.length}</span>
+                    )}
                   </div>
                 </div>
                 <div className="row wrap center">
@@ -670,7 +733,8 @@ export const App = () => {
                   {state.me.started ? 'Resume your walk' : 'Walk today’s maze'}
                 </Btn>
                 <p className="muted small center">
-                  One official walk per day. Your footsteps stay, and might seal a corridor for everyone else.
+                  One official walk per day. Your footsteps stay, and might seal a corridor for
+                  everyone else.
                 </p>
               </div>
             )}
@@ -720,17 +784,17 @@ const FossilStats = ({ f }: { f: FossilResponse }) => {
       </li>
       {s.bestRun && (
         <li>
-          🏆 Top score: <b>{who(s.bestRun.name)}</b> · {fmt(s.bestRun.score)}
+          🏆 Top score: <b>{displayName(s.bestRun.name)}</b> · {fmt(s.bestRun.score)}
         </li>
       )}
       {s.rarestRun && (
         <li>
-          🧭 Rarest path: <b>{who(s.rarestRun.name)}</b> · {s.rarestRun.fresh} fresh tiles
+          🧭 Rarest path: <b>{displayName(s.rarestRun.name)}</b> · {s.rarestRun.fresh} fresh tiles
         </li>
       )}
       {s.topSealers[0] && (
         <li>
-          🧱 Most walls sealed: <b>{who(s.topSealers[0].name)}</b> · {s.topSealers[0].count}
+          🧱 Most walls sealed: <b>{displayName(s.topSealers[0].name)}</b> · {s.topSealers[0].count}
         </li>
       )}
     </ul>
@@ -742,20 +806,24 @@ const Legend = () => (
     <summary>How scoring works</summary>
     <ul>
       <li>
-        <b>Footprints</b> show how many explorers crossed a tile today. When a tile has been walked by too many,
-        it <b>collapses into a wall</b>, signed by whoever took the last step.
+        <b>Footprints</b> show how many explorers crossed a tile today. When a tile has been walked
+        by too many, it <b>collapses into a wall</b>, signed by whoever took the last step.
       </li>
       <li>
-        If a collapse would cut the maze in two, the tile <b>cracks</b> instead: still walkable, but it costs 2 steps.
-        The maze is always solvable.
+        If a collapse would cut the maze in two, the tile <b>cracks</b> instead: still walkable, but
+        it costs 2 steps. The maze is always solvable.
       </li>
       <li>
-        Score = 1000 + <b>Efficiency</b> (up to 300, for walking close to the shortest route) + <b>Rarity</b> (20 per
-        untouched tile, less on worn ones) + <b>Relics</b> (100 each), all times the <b>Era bonus</b> (up to ×1.5 as the
-        maze crumbles).
+        Score = 1000 + <b>Efficiency</b> (up to 300, for walking close to the shortest route) +{' '}
+        <b>Rarity</b> (20 per untouched tile, less on worn ones) + <b>Relics</b> (100 each), all
+        times the <b>Era bonus</b> (up to ×1.5 as the maze crumbles).
       </li>
-      <li>Your walk uses the maze as it was when you started: a collapse mid-walk won’t trap you.</li>
-      <li>Old walls crumble back into cracked floor after a few hours, so the maze breathes all day.</li>
+      <li>
+        Your walk uses the maze as it was when you started: a collapse mid-walk won’t trap you.
+      </li>
+      <li>
+        Old walls crumble back into cracked floor after a few hours, so the maze breathes all day.
+      </li>
     </ul>
   </details>
 );

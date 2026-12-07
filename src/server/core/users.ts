@@ -4,6 +4,9 @@ import { addDays, weekKey } from '../../shared/core/dates';
 import { K } from './keys';
 import { flairEnabled } from './settings';
 
+/** Footfall terracotta, matching the in-game palette. */
+const FLAIR_COLOR = '#b5532c';
+
 export const titleFor = (s: Omit<UserStats, 'title'>): string => {
   if (s.sealed >= 10) return 'Wallmaker';
   if (s.relics >= 10) return 'Relic Hunter';
@@ -76,7 +79,7 @@ const setFlair = async (username: string, stats: UserStats): Promise<void> => {
       subredditName: context.subredditName,
       username,
       text: `${stats.title} · ${stats.streak}d streak`,
-      backgroundColor: '#b5532c',
+      backgroundColor: FLAIR_COLOR,
       textColor: 'light',
     });
   } catch (e) {

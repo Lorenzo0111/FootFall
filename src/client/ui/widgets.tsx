@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { HOUR_MS, MINUTE_MS, MODIFIER_INFO, msUntilNextDay } from '../../shared/core/dates';
 import type { Dir, Modifier } from '../../shared/core/tiles';
-import { MODIFIER_INFO } from '../../shared/core/dates';
 import { isMuted, setMuted, sfx, unlockAudio } from '../audio';
 import { fmt } from './format';
 
@@ -40,12 +40,23 @@ export const SoundToggle = () => {
       {m ? (
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
           <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
-          <path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <path
+            d="M16 9l5 6M21 9l-5 6"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
         </svg>
       ) : (
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
           <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
-          <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <path
+            d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"
+            stroke="currentColor"
+            strokeWidth="2"
+            fill="none"
+            strokeLinecap="round"
+          />
         </svg>
       )}
     </button>
@@ -74,7 +85,11 @@ export const Btn = (props: {
   </button>
 );
 
-export const Tabs = <T extends string>(props: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) => (
+export const Tabs = <T extends string>(props: {
+  value: T;
+  options: { id: T; label: string }[];
+  onChange: (v: T) => void;
+}) => (
   <div className="tabs" role="tablist">
     {props.options.map((o) => (
       <button
@@ -94,7 +109,17 @@ export const Tabs = <T extends string>(props: { value: T; options: { id: T; labe
 );
 
 /** Animated number that rolls up to its value. */
-export const CountUp = ({ value, ms = 900, delay = 0, prefix = '' }: { value: number; ms?: number; delay?: number; prefix?: string }) => {
+export const CountUp = ({
+  value,
+  ms = 900,
+  delay = 0,
+  prefix = '',
+}: {
+  value: number;
+  ms?: number;
+  delay?: number;
+  prefix?: string;
+}) => {
   const [shown, setShown] = useState(0);
   const from = useRef(0);
   useEffect(() => {
@@ -163,10 +188,10 @@ export const Countdown = () => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  const left = 86_400_000 - (now % 86_400_000);
-  const h = Math.floor(left / 3_600_000);
-  const m = Math.floor((left % 3_600_000) / 60_000);
-  const s = Math.floor((left % 60_000) / 1000);
+  const left = msUntilNextDay(now);
+  const h = Math.floor(left / HOUR_MS);
+  const m = Math.floor((left % HOUR_MS) / MINUTE_MS);
+  const s = Math.floor((left % MINUTE_MS) / 1000);
   return (
     <span className="mono">
       {h}:{String(m).padStart(2, '0')}:{String(s).padStart(2, '0')}

@@ -11,7 +11,7 @@ Every day there is a single maze for the whole community. Each walk leaves footp
 ## How to play
 
 1. **Open today's post.** The feed card shows today's maze with a heatmap of footprints and the walls the crowd has sealed so far.
-2. **Walk it once.** Tap *Walk today's maze* and go from the green sun (entrance, bottom left) to the stairs (exit, top right).
+2. **Walk it once.** Tap _Walk today's maze_ and go from the green sun (entrance, bottom left) to the stairs (exit, top right).
    - **Swipe** to run along a corridor until the next junction.
    - **Tap** a tile to walk there along the best route.
    - **Arrow keys / WASD** or the on-screen pad move one step (Shift + arrow runs).
@@ -35,32 +35,32 @@ After your official walk you can practice on the same maze as often as you like.
 score = (1000 + efficiency + rarity + relics) × era
 ```
 
-| Part | How it works |
-| --- | --- |
-| **Efficiency** | Up to +300, for staying close to the shortest route that existed when you started. |
-| **Rarity** | Each tile you cross adds `20 / (1 + wear)`. Tiles nobody has walked yet are worth the most. |
-| **Relics** | +100 for each of the 3 golden amphoras hidden away from the main paths. |
-| **Era** | ×1.0 to ×1.5, depending on how much of the maze had already collapsed when you started. This makes up for playing late. |
+| Part           | How it works                                                                                                            |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Efficiency** | Up to +300, for staying close to the shortest route that existed when you started.                                      |
+| **Rarity**     | Each tile you cross adds `20 / (1 + wear)`. Tiles nobody has walked yet are worth the most.                             |
+| **Relics**     | +100 for each of the 3 golden amphoras hidden away from the main paths.                                                 |
+| **Era**        | ×1.0 to ×1.5, depending on how much of the maze had already collapsed when you started. This makes up for playing late. |
 
 Each walk has a step limit of 3× the shortest route, which keeps a single player from wearing down the whole maze.
 
 ### Weekly modifiers (UTC)
 
-| Day | Modifier |
-| --- | --- |
-| Mon, Fri | **Classic** |
-| Tue, Sat | **Dust Storm**: you can only see about 3 tiles around you |
-| Wed | **Turnstiles**: carved arrows can only be crossed in their direction |
-| Thu | **Key & Gate**: the exit is behind a bronze gate, so find the key first |
-| Sun | **Grand Sunday**: a bigger 19×19 maze |
+| Day      | Modifier                                                                |
+| -------- | ----------------------------------------------------------------------- |
+| Mon, Fri | **Classic**                                                             |
+| Tue, Sat | **Dust Storm**: you can only see about 3 tiles around you               |
+| Wed      | **Turnstiles**: carved arrows can only be crossed in their direction    |
+| Thu      | **Key & Gate**: the exit is behind a bronze gate, so find the key first |
+| Sun      | **Grand Sunday**: a bigger 19×19 maze                                   |
 
 ### Leaderboards, titles and Reddit integration
 
 - Leaderboards for **Today**, **This week** (sum of daily scores) and **Longest streaks**.
-- **User flair** shows your title and streak: *Pathfinder* (3-day streak), *Relic Hunter* (10 relics), *Wallmaker* (10 walls sealed).
+- **User flair** shows your title and streak: _Pathfinder_ (3-day streak), _Relic Hunter_ (10 relics), _Wallmaker_ (10 walls sealed).
 - **Share in comments** posts your result as a Wordle-style emoji map. It only posts when you press the button.
 - **Daily post**: the scheduler creates a new post at midnight UTC.
-- **Fossil comment**: also at midnight, yesterday's post gets a pinned comment with the final heatmap, the top score, the rarest path and the *Wallmaker of the day*.
+- **Fossil comment**: also at midnight, yesterday's post gets a pinned comment with the final heatmap, the top score, the rarest path and the _Wallmaker of the day_.
 - **Live updates**: collapses show up on everyone's board in realtime, with an animation and sound, while you watch.
 - Your **Snoovatar** is your token on the board.
 
@@ -72,19 +72,19 @@ Install the app on your subreddit. On install it creates today's post. After tha
 
 **Subreddit menu (moderators only):**
 
-- *Footfall: open today's maze*: creates today's post if it is missing and opens it.
-- *Footfall: summon demo ghosts*: bots walk today's maze and wear it down. They are labelled as ghosts everywhere (the counter shows "+N ghosts") and never appear on leaderboards.
-- *Footfall: build demo archive*: simulates up to 14 past days with ghosts so the Fossils tab isn't empty.
+- _Footfall: open today's maze_: creates today's post if it is missing and opens it.
+- _Footfall: summon demo ghosts_: bots walk today's maze and wear it down. They are labelled as ghosts everywhere (the counter shows "+N ghosts") and never appear on leaderboards.
+- _Footfall: build demo archive_: simulates up to 14 past days with ghosts so the Fossils tab isn't empty.
 
 **App settings:**
 
-| Setting | Default | Meaning |
-| --- | --- | --- |
-| Wear factor k | 1.5 | Higher means slower collapses |
-| Minimum collapse threshold | 3 | Wear needed to collapse a tile in small communities |
-| Wall erosion (hours) | 6 | 0 disables erosion |
-| Demo ghosts per hour | 0 | For demo communities only: adds labelled ghosts every 15 minutes |
-| Give players a Footfall flair | on | Title + streak flair |
+| Setting                       | Default | Meaning                                                          |
+| ----------------------------- | ------- | ---------------------------------------------------------------- |
+| Wear factor k                 | 1.5     | Higher means slower collapses                                    |
+| Minimum collapse threshold    | 3       | Wear needed to collapse a tile in small communities              |
+| Wall erosion (hours)          | 6       | 0 disables erosion                                               |
+| Demo ghosts per hour          | 0       | For demo communities only: adds labelled ghosts every 15 minutes |
+| Give players a Footfall flair | on      | Title + streak flair                                             |
 
 Ghosts exist because the mechanic needs a crowd. A brand-new test community of fewer than 200 members would otherwise never see a collapse. They are always clearly labelled.
 
@@ -102,6 +102,7 @@ src/
     bots.ts        noisy shortest-path walkers (ghosts, simulation)
     simulate.ts    plays a whole day with bots (tuning, demo archive)
     emoji.ts       share / fossil emoji maps
+    players.ts     ghost name and display names
   server/        Devvit Web server (Hono), state in Redis
     core/runs.ts   start/submit, with the WATCH/MULTI/EXEC transaction for wear & collapses
     core/rollover.ts  daily post, fossil, archive
@@ -124,28 +125,28 @@ src/
 
 ### Redis keys
 
-| Key | Type | Content |
-| --- | --- | --- |
-| `day:{d}:meta` | hash | layout, status, version, players, ghosts, postId |
-| `day:{d}:grid` | string | one char per tile (`#` stone, `.` floor, `~` cracked, `X` sealed, `K`/`L` key/gate, `^v<>` arrows) |
-| `day:{d}:wear` | string | wear per tile |
-| `day:{d}:sealed` | hash | tile → who sealed it and when |
-| `day:{d}:start` / `:runs` | hash | user → locked snapshot / validated run |
-| `day:{d}:lb`, `week:{w}:lb`, `lb:best-streak` | zset | leaderboards |
-| `day:{d}:sealers` | zset | walls sealed per user (fossil stats) |
-| `user:{name}` | hash | streak, shield, totals |
-| `days` | zset | archive index |
+| Key                                           | Type   | Content                                                                                            |
+| --------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------- |
+| `day:{d}:meta`                                | hash   | layout, status, version, players, ghosts, postId                                                   |
+| `day:{d}:grid`                                | string | one char per tile (`#` stone, `.` floor, `~` cracked, `X` sealed, `K`/`L` key/gate, `^v<>` arrows) |
+| `day:{d}:wear`                                | string | wear per tile                                                                                      |
+| `day:{d}:sealed`                              | hash   | tile → who sealed it and when                                                                      |
+| `day:{d}:start` / `:runs`                     | hash   | user → locked snapshot / validated run                                                             |
+| `day:{d}:lb`, `week:{w}:lb`, `lb:best-streak` | zset   | leaderboards                                                                                       |
+| `day:{d}:sealers`                             | zset   | walls sealed per user (fossil stats)                                                               |
+| `user:{name}`                                 | hash   | streak, shield, totals                                                                             |
+| `days`                                        | zset   | archive index                                                                                      |
 
 ### Tuning (bot simulation)
 
 `pnpm simulate` plays 7 days with bots for different crowd sizes and values of `k`. With the defaults (k = 1.5, minimum threshold 3, erosion 6 h):
 
 | Explorers/day | Peak sealed | Sealed at midnight | Shortest route at midnight vs. morning |
-| --- | --- | --- | --- |
-| 15 | 20% | 14% | 1.8× |
-| 50 | 36% | 21% | 1.9× |
-| 200 | 50% | 32% | 2.5× |
-| 1000 | 52% | 36% | 2.3× |
+| ------------- | ----------- | ------------------ | -------------------------------------- |
+| 15            | 20%         | 14%                | 1.8×                                   |
+| 50            | 36%         | 21%                | 1.9×                                   |
+| 200           | 50%         | 32%                | 2.5×                                   |
+| 1000          | 52%         | 36%                | 2.3×                                   |
 
 The maze closes noticeably during the day, stays solvable, and keeps a similar feel from tiny to large communities.
 
@@ -157,7 +158,8 @@ Requires Node 24 and pnpm.
 
 ```bash
 pnpm install
-pnpm test             # unit tests + typecheck + lint
+pnpm test             # unit tests + typecheck + lint + format check
+pnpm format           # apply Prettier
 pnpm simulate         # balance simulation
 pnpm preview          # offline preview at http://localhost:5174/game.html (no Reddit login)
 pnpm dev              # devvit playtest on your test subreddit
@@ -172,3 +174,7 @@ pnpm run deploy       # tests, then devvit upload
 - `/__preview/post?day=2026-11-14`: view a post from a past day
 
 All graphics are drawn in code (Canvas 2D and CSS) and all sounds are synthesized. The project contains no image or audio assets.
+
+## License
+
+[BSD-3-Clause](LICENSE)

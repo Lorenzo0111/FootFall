@@ -21,10 +21,10 @@ const ROOT = here('../../');
 type StubModule = typeof import('./server-stub');
 
 const readBody = (req: IncomingMessage) =>
-  new Promise<Buffer>((resolve) => {
+  new Promise<string>((resolve) => {
     const chunks: Buffer[] = [];
     req.on('data', (c: Buffer) => chunks.push(c));
-    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
   });
 
 const userFrom = (req: IncomingMessage): string => {
@@ -49,7 +49,11 @@ const previewApi = () => ({
         if (url.pathname === '/__realtime') {
           const stub = await load();
           const channel = url.searchParams.get('channel');
-          res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+          res.writeHead(200, {
+            'Content-Type': 'text/event-stream',
+            'Cache-Control': 'no-cache',
+            Connection: 'keep-alive',
+          });
           res.write(': connected\n\n');
           const off = stub.onRealtime((ch, msg) => {
             if (ch === channel) res.write(`data: ${JSON.stringify(msg)}\n\n`);
@@ -63,10 +67,12 @@ const previewApi = () => ({
           const roll = await server.ssrLoadModule(`${ROOT}src/server/core/rollover.ts`);
           const dates = await server.ssrLoadModule(`${ROOT}src/shared/core/dates.ts`);
           let out: unknown = null;
-          if (url.pathname === '/__preview/ghosts') out = await runs.runGhosts(dates.dayKey(), Number(url.searchParams.get('n') ?? 10));
+          if (url.pathname === '/__preview/ghosts')
+            out = await runs.runGhosts(dates.dayKey(), Number(url.searchParams.get('n') ?? 10));
           if (url.pathname === '/__preview/archive') out = await roll.buildDemoArchive(5, 40);
           if (url.pathname === '/__preview/rollover') out = await roll.rollover();
-          if (url.pathname === '/__preview/fossilize') out = await roll.fossilize(url.searchParams.get('day'));
+          if (url.pathname === '/__preview/fossilize')
+            out = await roll.fossilize(url.searchParams.get('day'));
           if (url.pathname === '/__preview/post') {
             const day = url.searchParams.get('day');
             stub.context.postData = day ? { day } : undefined;
@@ -82,9 +88,13 @@ const previewApi = () => ({
         const { api } = await server.ssrLoadModule(`${ROOT}src/server/routes/api.ts`);
         const app = new Hono();
         app.route('/api', api);
-        const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : await readBody(req);
+        const body = req.method === 'GET' || req.method === 'HEAD' ? null : await readBody(req);
         const r = await app.fetch(
-          new Request(url, { method: req.method ?? 'GET', headers: { 'content-type': 'application/json' }, body })
+          new Request(url, {
+            method: req.method ?? 'GET',
+            headers: { 'content-type': 'application/json' },
+            body,
+          })
         );
         res.statusCode = r.status;
         r.headers.forEach((v, k) => res.setHeader(k, v));

@@ -6,7 +6,12 @@ export type { Layout, Modifier } from './core/tiles';
 
 export type SealInfo = { by: string; at: number; ghost?: boolean };
 
-export type TileEventMsg = { i: number; kind: 'sealed' | 'cracked' | 'eroded'; by: string; at: number };
+export type TileEventMsg = {
+  i: number;
+  kind: 'sealed' | 'cracked' | 'eroded';
+  by: string;
+  at: number;
+};
 
 export type UserStats = {
   streak: number;

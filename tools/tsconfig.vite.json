@@ -6,6 +6,19 @@
     "types": ["node"],
     "rootDir": ".."
   },
-  "include": ["../vite.config.ts"],
-  "exclude": []
+  "include": [
+    "../vite.config.ts",
+    "../vitest.config.ts",
+    "../scripts/**/*",
+    "../tools/preview/**/*"
+  ],
+  "exclude": [],
+  "references": [
+    {
+      "path": "./tsconfig.shared.json"
+    },
+    {
+      "path": "./tsconfig.server.json"
+    }
+  ]
 }

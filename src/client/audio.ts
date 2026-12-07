@@ -71,7 +71,14 @@ const noiseBurst = (opts: {
   src.start(t, Math.random() * 0.5, opts.dur + 0.05);
 };
 
-const tone = (freq: number, dur: number, gain: number, delay = 0, type: OscillatorType = 'sine', freqEnd?: number) => {
+const tone = (
+  freq: number,
+  dur: number,
+  gain: number,
+  delay = 0,
+  type: OscillatorType = 'sine',
+  freqEnd?: number
+) => {
   const r = ready();
   if (!r) return;
   const t = r.c.currentTime + delay;
@@ -101,7 +108,14 @@ export const sfx = {
     navigator.vibrate?.(15);
   },
   crack: () => {
-    for (let k = 0; k < 4; k++) noiseBurst({ dur: 0.03, gain: 0.18, type: 'highpass', freq: 2500 + k * 600, delay: k * 0.035 });
+    for (let k = 0; k < 4; k++)
+      noiseBurst({
+        dur: 0.03,
+        gain: 0.18,
+        type: 'highpass',
+        freq: 2500 + k * 600,
+        delay: k * 0.035,
+      });
   },
   collapse: () => {
     tone(75, 0.5, 0.45, 0, 'sine', 38);

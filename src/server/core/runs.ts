@@ -10,6 +10,7 @@ import type {
 import { botRun } from '../../shared/core/bots';
 import { dayKey, weekKey } from '../../shared/core/dates';
 import { minCost } from '../../shared/core/path';
+import { GHOST } from '../../shared/core/players';
 import {
   applyErosion,
   applyWear,
@@ -29,8 +30,6 @@ import { recordRun } from './users';
 
 export class UserError extends Error {}
 
-export const GHOST = 'ghost';
-
 type Snapshot = StartResponse & { version: number };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -38,7 +37,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Lock the grid the player sees right now; a collapse during their walk won't block them. */
 export const startRun = async (day: string, username: string): Promise<StartResponse> => {
   if (day !== dayKey()) throw new UserError('This maze has fossilized. Walk today’s maze instead!');
-  if (await redis.hGet(K.runs(day), username)) throw new UserError('You already walked today’s maze.');
+  if (await redis.hGet(K.runs(day), username))
+    throw new UserError('You already walked today’s maze.');
   const existing = await redis.hGet(K.starts(day), username);
   if (existing) return JSON.parse(existing) as Snapshot;
 
@@ -109,10 +109,20 @@ const mutateDay = async (
     const sealedMap = parseSealed(sealedRaw);
     const now = Date.now();
 
-    const er = applyErosion(grid0, decodeWear(wearRaw, grid0.length), sealedTimes(sealedMap), now, tuning);
+    const er = applyErosion(
+      grid0,
+      decodeWear(wearRaw, grid0.length),
+      sealedTimes(sealedMap),
+      now,
+      tuning
+    );
     let grid = er.grid;
     let wear = er.wear;
-    const events: TileEventMsg[] = er.events.map((e) => ({ ...e, by: sealedMap[String(e.i)]?.by ?? '', at: now }));
+    const events: TileEventMsg[] = er.events.map((e) => ({
+      ...e,
+      by: sealedMap[String(e.i)]?.by ?? '',
+      at: now,
+    }));
     const sealedDel = er.events.map((e) => String(e.i));
     const sealedAdd: Record<string, SealInfo> = {};
     const sealedBy = new Map<string, number>();
@@ -136,12 +146,27 @@ const mutateDay = async (
       }
     }
     const version = Number(meta.version ?? 0) + 1;
-    const m: Mutation = { grid, wear, players, ghosts, version, threshold, events, sealedAdd, sealedDel, sealedBy };
+    const m: Mutation = {
+      grid,
+      wear,
+      players,
+      ghosts,
+      version,
+      threshold,
+      events,
+      sealedAdd,
+      sealedDel,
+      sealedBy,
+    };
 
     await tx.multi();
     await tx.set(K.grid(day), grid);
     await tx.set(K.wear(day), encodeWear(wear));
-    await tx.hSet(K.meta(day), { players: String(players), ghosts: String(ghosts), version: String(version) });
+    await tx.hSet(K.meta(day), {
+      players: String(players),
+      ghosts: String(ghosts),
+      version: String(version),
+    });
     if (sealedDel.length) await tx.hDel(K.sealed(day), sealedDel);
     if (Object.keys(sealedAdd).length) {
       const fields: Record<string, string> = {};
@@ -195,13 +220,17 @@ export const submitRun = async (
   moves: string,
   durationMs: number
 ): Promise<SubmitResponse> => {
-  if (day !== dayKey()) throw new UserError('This maze fossilized while you were walking. Your run was kept as practice.');
+  if (day !== dayKey())
+    throw new UserError(
+      'This maze fossilized while you were walking. Your run was kept as practice.'
+    );
   const snapRaw = await redis.hGet(K.starts(day), username);
   if (!snapRaw) throw new UserError('Start your walk first.');
   const snap = JSON.parse(snapRaw) as Snapshot;
   const elapsed = Date.now() - snap.startedAt;
   const minMs = moves.length * RUN_RULES.minMsPerMove;
-  if (durationMs < minMs || elapsed < minMs) throw new UserError('That was faster than humanly possible.');
+  if (durationMs < minMs || elapsed < minMs)
+    throw new UserError('That was faster than humanly possible.');
 
   const rec = await loadOrCreate(day);
   const rep = replayRun(snap.grid, rec.layout, moves, snap.stepLimit);
@@ -217,7 +246,8 @@ export const submitRun = async (
 
   const holder: { result?: RunResult } = {};
   const m = await mutateDay(day, () => [{ tiles: rep.tiles, by: username, ghost: false }], {
-    guard: async () => ((await redis.hGet(K.runs(day), username)) ? 'You already walked today’s maze.' : null),
+    guard: async () =>
+      (await redis.hGet(K.runs(day), username)) ? 'You already walked today’s maze.' : null,
     queue: async (tx, mut) => {
       const mine = mut.events.filter((e) => e.by === username);
       const result: RunResult = {
@@ -250,7 +280,10 @@ export const submitRun = async (
 };
 
 /** Demo "ghosts": synthetic walkers, clearly labelled as such, to show the mechanic in small communities. */
-export const runGhosts = async (day: string, count: number): Promise<{ sealed: number; cracked: number }> => {
+export const runGhosts = async (
+  day: string,
+  count: number
+): Promise<{ sealed: number; cracked: number }> => {
   await loadOrCreate(day);
   const n = Math.max(1, Math.min(200, Math.round(count)));
   const salt = `${Date.now()}`;

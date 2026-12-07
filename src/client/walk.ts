@@ -1,5 +1,14 @@
 import { findPath } from '../shared/core/path';
-import { DIR_LIST, type Dir, type Layout, neighbor, stepCost, TILE, xOf, yOf } from '../shared/core/tiles';
+import {
+  DIR_LIST,
+  type Dir,
+  type Layout,
+  neighbor,
+  stepCost,
+  TILE,
+  xOf,
+  yOf,
+} from '../shared/core/tiles';
 import type { TrailStep, WalkView } from './render/board';
 
 export type WalkEvent =
@@ -19,6 +28,21 @@ export type WalkConfig = {
 
 const STEP_MS = 85;
 export const FOG_RADIUS = 2.6;
+
+/** Arrow keys and WASD → direction. */
+const KEY_DIRS: Readonly<Record<string, Dir>> = {
+  ArrowUp: 'U',
+  ArrowDown: 'D',
+  ArrowLeft: 'L',
+  ArrowRight: 'R',
+  w: 'U',
+  s: 'D',
+  a: 'L',
+  d: 'R',
+};
+
+export const dirForKey = (key: string): Dir | undefined =>
+  KEY_DIRS[key.length === 1 ? key.toLowerCase() : key];
 
 /** Client-side walk: input queue, movement animation timing, pickups. */
 export class Walk {
@@ -117,8 +141,16 @@ export class Walk {
   /** Tap: walk to a tile along the cheapest route (only through visible tiles in fog). */
   goTo(target: number): boolean {
     if (this.finished || target === this.queuedEnd()) return false;
-    const weight = this.cfg.fog ? (to: number, c: number) => (this.isVisible(to) ? c : Infinity) : undefined;
-    const path = findPath(this.cfg.grid, this.size(), this.pos, target, weight ? { hasKey: this.hasKey, weight } : { hasKey: this.hasKey });
+    const weight = this.cfg.fog
+      ? (to: number, c: number) => (this.isVisible(to) ? c : Infinity)
+      : undefined;
+    const path = findPath(
+      this.cfg.grid,
+      this.size(),
+      this.pos,
+      target,
+      weight ? { hasKey: this.hasKey, weight } : { hasKey: this.hasKey }
+    );
     if (!path || path.moves.length === 0 || !Number.isFinite(path.cost)) return false;
     this.queue = path.moves.slice();
     return true;

@@ -28,7 +28,10 @@ const useAmbientGhosts = (d: SplashResponse | null): GhostWalker[] => {
       const rep = replayRun(d.grid, d.layout, bot.moves, 99999);
       if (!rep.ok) return;
       const g: GhostWalker = { tiles: rep.tiles, start: performance.now(), msPerTile: GHOST_MS };
-      setGhosts((prev) => [...prev.filter((p) => performance.now() - p.start < p.tiles.length * p.msPerTile + 1500), g]);
+      setGhosts((prev) => [
+        ...prev.filter((p) => performance.now() - p.start < p.tiles.length * p.msPerTile + 1500),
+        g,
+      ]);
     };
     const first = window.setTimeout(spawn, 300);
     const t = window.setInterval(spawn, 2600);
@@ -89,7 +92,8 @@ export const Splash = () => {
           </button>
           <div className="splash-stats">
             <span>
-              👣 <b>{fmt(d.players)}</b> {d.players === 1 ? 'explorer' : 'explorers'}{d.ghosts > 0 && <span className="muted"> +{d.ghosts} ghosts</span>}
+              👣 <b>{fmt(d.players)}</b> {d.players === 1 ? 'explorer' : 'explorers'}
+              {d.ghosts > 0 && <span className="muted"> +{d.ghosts} ghosts</span>}
             </span>
             <span>
               🧱 <b>{d.sealedCount}</b> corridors sealed

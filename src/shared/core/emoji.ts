@@ -1,7 +1,12 @@
 import { isArrow, type Layout, TILE } from './tiles';
 
 /** Wordle-style mini map of a run, for the share comment. */
-export const runEmojiGrid = (grid: string, layout: Layout, path: readonly number[], relics: readonly number[]): string => {
+export const runEmojiGrid = (
+  grid: string,
+  layout: Layout,
+  path: readonly number[],
+  relics: readonly number[]
+): string => {
   const onPath = new Set(path);
   const rows: string[] = [];
   for (let y = 0; y < layout.size; y++) {

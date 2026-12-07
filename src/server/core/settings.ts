@@ -20,7 +20,8 @@ export const getTuning = async (): Promise<Tuning> => {
   return { k, minThreshold: Math.round(minThreshold), erosionHours };
 };
 
-export const getGhostsPerHour = async (): Promise<number> => Math.round(await num('ghostsPerHour', 0, 0, 60));
+export const getGhostsPerHour = async (): Promise<number> =>
+  Math.round(await num('ghostsPerHour', 0, 0, 60));
 
 export const flairEnabled = async (): Promise<boolean> => {
   try {

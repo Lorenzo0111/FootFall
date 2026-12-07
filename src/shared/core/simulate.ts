@@ -1,10 +1,18 @@
 import { botRun } from './bots';
+import { DAY_MS, dayStartMs, MINUTE_MS } from './dates';
 import { generateDay } from './maze';
 import { minCost } from './path';
-import { applyErosion, applyWear, collapseThreshold, resolveCollapses, type Tuning, DEFAULT_TUNING } from './rules';
+import {
+  applyErosion,
+  applyWear,
+  collapseThreshold,
+  DEFAULT_TUNING,
+  resolveCollapses,
+  stepLimitFor,
+  type Tuning,
+} from './rules';
 import { replayRun } from './run';
 import { countTiles, type Layout, TILE } from './tiles';
-import { stepLimitFor } from './rules';
 
 export type SimSeal = { by: string; at: number };
 
@@ -32,8 +40,8 @@ export const simulateDay = (
   opts: { tuning?: Tuning; startMs?: number; spreadMs?: number; names?: (n: number) => string } = {}
 ): SimDay => {
   const tuning = opts.tuning ?? DEFAULT_TUNING;
-  const startMs = opts.startMs ?? Date.parse(`${day}T00:00:00Z`);
-  const spread = opts.spreadMs ?? 86_400_000 - 60_000;
+  const startMs = opts.startMs ?? dayStartMs(day);
+  const spread = opts.spreadMs ?? DAY_MS - MINUTE_MS;
   const { layout, grid: g0 } = generateDay(day);
   let grid = g0;
   let wear = new Array<number>(grid.length).fill(0);

@@ -17,7 +17,12 @@ const VALID = /^[UDLR]*$/;
  * Replay a move string on the grid snapshot the run started with.
  * The server uses this to validate submissions; the client uses it for practice.
  */
-export const replayRun = (grid: string, layout: Layout, moves: string, stepLimit: number): Replay => {
+export const replayRun = (
+  grid: string,
+  layout: Layout,
+  moves: string,
+  stepLimit: number
+): Replay => {
   if (!VALID.test(moves)) return { ok: false, reason: 'Invalid moves' };
   const { size, start, exit } = layout;
   let pos = start;
@@ -59,9 +64,12 @@ export const scoreRun = (opts: {
   sealedFraction: number;
 }): ScoreBreakdown => {
   const base = 1000;
-  const efficiency = Math.round(RUN_RULES.maxEfficiency * Math.min(1, opts.minCost / Math.max(1, opts.cost)));
+  const efficiency = Math.round(
+    RUN_RULES.maxEfficiency * Math.min(1, opts.minCost / Math.max(1, opts.cost))
+  );
   let rarity = 0;
-  for (const t of new Set(opts.tiles)) rarity += RUN_RULES.rarityPerTile / (1 + (opts.wearAtStart[t] ?? 0));
+  for (const t of new Set(opts.tiles))
+    rarity += RUN_RULES.rarityPerTile / (1 + (opts.wearAtStart[t] ?? 0));
   rarity = Math.round(rarity);
   const relics = opts.relicCount * RUN_RULES.relicBonus;
   const era = eraMultiplier(opts.sealedFraction);
@@ -70,7 +78,10 @@ export const scoreRun = (opts: {
 };
 
 /** Tiles nobody had stepped on before this run. */
-export const countFreshTiles = (tiles: readonly number[], wearAtStart: readonly number[]): number => {
+export const countFreshTiles = (
+  tiles: readonly number[],
+  wearAtStart: readonly number[]
+): number => {
   let n = 0;
   for (const t of new Set(tiles)) if ((wearAtStart[t] ?? 0) === 0) n++;
   return n;

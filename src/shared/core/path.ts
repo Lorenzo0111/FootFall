@@ -140,7 +140,11 @@ export const isSolvable = (grid: string, size: number, start: number, exit: numb
   findPath(grid, size, start, exit) !== null;
 
 /** BFS step distance (ignores costs, keys and arrows) from a set of sources over non-solid tiles. */
-export const floodDistance = (grid: string, size: number, sources: readonly number[]): Int32Array => {
+export const floodDistance = (
+  grid: string,
+  size: number,
+  sources: readonly number[]
+): Int32Array => {
   const dist = new Int32Array(size * size).fill(-1);
   const queue: number[] = [];
   for (const s of sources) {

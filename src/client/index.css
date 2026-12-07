@@ -40,8 +40,7 @@ body {
 body {
   background:
     radial-gradient(120% 60% at 50% -10%, rgba(207, 107, 63, 0.16), transparent 60%),
-    radial-gradient(80% 50% at 100% 100%, rgba(95, 151, 131, 0.08), transparent 60%),
-    var(--umber);
+    radial-gradient(80% 50% at 100% 100%, rgba(95, 151, 131, 0.08), transparent 60%), var(--umber);
   background-attachment: fixed;
 }
 

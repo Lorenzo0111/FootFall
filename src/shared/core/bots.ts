@@ -17,7 +17,8 @@ export const botRun = (
   style?: BotStyle
 ): { moves: string; style: BotStyle } | null => {
   const rng = createRng(seed);
-  const s: BotStyle = style ?? (rng.chance(0.55) ? 'sprinter' : rng.chance(0.6) ? 'wanderer' : 'collector');
+  const s: BotStyle =
+    style ?? (rng.chance(0.55) ? 'sprinter' : rng.chance(0.6) ? 'wanderer' : 'collector');
   const noise = s === 'sprinter' ? 0.25 : s === 'wanderer' ? 1.6 : 0.6;
   const followCrowd = s === 'sprinter' ? 0.35 : 0.1;
   const tileNoise = new Float64Array(grid.length);
@@ -30,8 +31,10 @@ export const botRun = (
     const key = grid.indexOf(TILE.KEY);
     if (key >= 0) waypoints.push(key);
   }
-  if (s === 'collector') waypoints.push(...rng.shuffle(layout.relics.slice()).slice(0, 1 + rng.int(3)));
-  else if (s === 'wanderer' && layout.relics.length > 0 && rng.chance(0.4)) waypoints.push(rng.pick(layout.relics));
+  if (s === 'collector')
+    waypoints.push(...rng.shuffle(layout.relics.slice()).slice(0, 1 + rng.int(3)));
+  else if (s === 'wanderer' && layout.relics.length > 0 && rng.chance(0.4))
+    waypoints.push(rng.pick(layout.relics));
   waypoints.push(layout.exit);
 
   const moves: Dir[] = [];

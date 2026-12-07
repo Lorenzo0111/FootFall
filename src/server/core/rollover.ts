@@ -1,13 +1,26 @@
 import { reddit, redis } from '@devvit/web/server';
-import type { ArchiveEntry, FossilResponse, FossilStats, RunResult, SealInfo } from '../../shared/api';
-import { addDays, dayIndex, dayKey, MODIFIER_INFO, prettyDay, shortDay } from '../../shared/core/dates';
+import type {
+  ArchiveEntry,
+  FossilResponse,
+  FossilStats,
+  RunResult,
+  SealInfo,
+} from '../../shared/api';
+import {
+  addDays,
+  dayIndex,
+  dayKey,
+  MODIFIER_INFO,
+  prettyDay,
+  shortDay,
+} from '../../shared/core/dates';
 import { asMarkdownLines, fossilEmojiGrid } from '../../shared/core/emoji';
 import { generateDay } from '../../shared/core/maze';
+import { displayName, GHOST, isGhost } from '../../shared/core/players';
 import { simulateDay } from '../../shared/core/simulate';
 import { countTiles, encodeWear, isDynamicFloor, TILE } from '../../shared/core/tiles';
 import { ensureDay, loadDay } from './day';
 import { K } from './keys';
-import { GHOST } from './runs';
 import { getTuning } from './settings';
 
 const T3_RE = /^t3_[a-z0-9]+$/;
@@ -41,7 +54,10 @@ export const ensureDailyPost = async (day: string): Promise<string | null> => {
         text: `Today's Footfall maze (${mod.name}). Every step wears the floor; worn tiles collapse into walls. Open this post on new Reddit or the app to play.`,
       },
     });
-    await Promise.all([redis.hSet(K.meta(day), { postId: post.id }), redis.set(K.post(post.id), day)]);
+    await Promise.all([
+      redis.hSet(K.meta(day), { postId: post.id }),
+      redis.set(K.post(post.id), day),
+    ]);
     return post.id;
   } catch (e) {
     console.error('Footfall: daily post creation failed', e);
@@ -73,7 +89,8 @@ export const computeFossil = async (day: string): Promise<FossilResponse | null>
   ]);
   let rarest: FossilStats['rarestRun'] = null;
   for (const [name, r] of Object.entries(runs)) {
-    if (!rarest || r.score.rarity > rarest.rarity) rarest = { name, rarity: r.score.rarity, fresh: r.freshTiles };
+    if (!rarest || r.score.rarity > rarest.rarity)
+      rarest = { name, rarity: r.score.rarity, fresh: r.freshTiles };
   }
   const hottest = rec.wear
     .map((wear, i) => ({ i, wear }))
@@ -91,7 +108,15 @@ export const computeFossil = async (day: string): Promise<FossilResponse | null>
     rarestRun: rarest,
     hottest,
   };
-  return { day, layout: rec.layout, grid: rec.grid, wear: rec.wear, sealed: rec.sealed, stats, postId: rec.postId };
+  return {
+    day,
+    layout: rec.layout,
+    grid: rec.grid,
+    wear: rec.wear,
+    sealed: rec.sealed,
+    stats,
+    postId: rec.postId,
+  };
 };
 
 export const getFossil = async (day: string): Promise<FossilResponse | null> => {
@@ -102,8 +127,6 @@ export const getFossil = async (day: string): Promise<FossilResponse | null> => 
   if (f) await redis.set(K.fossil(day), JSON.stringify(f));
   return f;
 };
-
-const who = (name: string) => (name === GHOST ? 'a demo ghost' : `u/${name}`);
 
 export const fossilComment = (f: FossilResponse): string => {
   const s = f.stats;
@@ -118,11 +141,22 @@ export const fossilComment = (f: FossilResponse): string => {
     '⬜ untouched · 🟨 walked · 🟧 worn · 🟥 trampled · 🧱 sealed by the crowd',
     '',
   ];
-  if (s.bestRun) lines.push(`🏆 **Top score:** ${who(s.bestRun.name)} with ${s.bestRun.score.toLocaleString('en-US')}`, '');
+  if (s.bestRun)
+    lines.push(
+      `🏆 **Top score:** ${displayName(s.bestRun.name)} with ${s.bestRun.score.toLocaleString('en-US')}`,
+      ''
+    );
   if (s.rarestRun)
-    lines.push(`🧭 **Rarest path:** ${who(s.rarestRun.name)} (${s.rarestRun.fresh} never-walked tiles)`, '');
-  const sealers = s.topSealers.filter((t) => t.name !== GHOST);
-  if (sealers[0]) lines.push(`🧱 **Wallmaker of the day:** ${who(sealers[0].name)} sealed ${sealers[0].count}`, '');
+    lines.push(
+      `🧭 **Rarest path:** ${displayName(s.rarestRun.name)} (${s.rarestRun.fresh} never-walked tiles)`,
+      ''
+    );
+  const sealers = s.topSealers.filter((t) => !isGhost(t.name));
+  if (sealers[0])
+    lines.push(
+      `🧱 **Wallmaker of the day:** ${displayName(sealers[0].name)} sealed ${sealers[0].count}`,
+      ''
+    );
   lines.push('A new maze is waiting in today’s post. See you on the stones.');
   return lines.join('\n');
 };
@@ -139,7 +173,11 @@ export const fossilize = async (day: string): Promise<void> => {
   const ticket = await redis.incrBy(K.fossilComment(day), 1);
   if (ticket > 1) return;
   try {
-    const comment = await reddit.submitComment({ id: postId, text: fossilComment(f), runAs: 'APP' });
+    const comment = await reddit.submitComment({
+      id: postId,
+      text: fossilComment(f),
+      runAs: 'APP',
+    });
     try {
       await comment.distinguish(true);
     } catch (e) {
@@ -152,7 +190,9 @@ export const fossilize = async (day: string): Promise<void> => {
 };
 
 /** Midnight UTC job. Safe to run more than once. */
-export const rollover = async (now = Date.now()): Promise<{ day: string; postId: string | null }> => {
+export const rollover = async (
+  now = Date.now()
+): Promise<{ day: string; postId: string | null }> => {
   const today = dayKey(now);
   const postId = await ensureDailyPost(today);
   for (let back = 1; back <= 2; back++) {
@@ -190,7 +230,10 @@ export const archive = async (limit = 30): Promise<ArchiveEntry[]> => {
  * Demo helper: fills past days with fully simulated (ghost) days so the
  * archive isn't empty in a brand-new community. Skips days that already exist.
  */
-export const buildDemoArchive = async (daysBack: number, ghostsPerDay: number): Promise<string[]> => {
+export const buildDemoArchive = async (
+  daysBack: number,
+  ghostsPerDay: number
+): Promise<string[]> => {
   const tuning = await getTuning();
   const today = dayKey();
   const made: string[] = [];

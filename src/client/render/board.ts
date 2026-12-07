@@ -15,7 +15,16 @@ import { P } from './palette';
 export type FxKind = 'sealed' | 'cracked' | 'eroded';
 
 type Fx = { i: number; kind: FxKind; start: number; dur: number };
-type Particle = { x: number; y: number; vx: number; vy: number; born: number; life: number; r: number; color: string };
+type Particle = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  born: number;
+  life: number;
+  r: number;
+  color: string;
+};
 
 export type TrailStep = { i: number; dir: Dir; t: number };
 
@@ -218,12 +227,26 @@ export class BoardRenderer {
     for (let i = 0; i < size * size; i++) {
       const ch = this.tileChar(i);
       if (!isSolidCh(ch)) continue;
-      drawBlock(ctx, xOf(i, size) * ts, yOf(i, size) * ts, ts, ch === TILE.SEALED ? 'sealed' : 'stone', i, 1);
+      drawBlock(
+        ctx,
+        xOf(i, size) * ts,
+        yOf(i, size) * ts,
+        ts,
+        ch === TILE.SEALED ? 'sealed' : 'stone',
+        i,
+        1
+      );
     }
     this.dirty = false;
   }
 
-  private drawHeat(ctx: CanvasRenderingContext2D, i: number, x: number, y: number, ts: number): void {
+  private drawHeat(
+    ctx: CanvasRenderingContext2D,
+    i: number,
+    x: number,
+    y: number,
+    ts: number
+  ): void {
     const w = this.wear[i] ?? 0;
     if (w <= 0) return;
     const r = Math.min(1, w / Math.max(1, this.threshold));
@@ -232,7 +255,8 @@ export class BoardRenderer {
     ctx.fillRect(x + 0.5, y + 0.5, ts - 1, ts - 1);
     const prints = Math.min(4, Math.max(1, Math.ceil(r * 4)));
     for (let p = 0; p < prints; p++) {
-      const ang = (tileNoise(i, p * 3 + 1) - 0.5) * 1.4 + (tileNoise(i, 99) > 0.5 ? 0 : Math.PI / 2);
+      const ang =
+        (tileNoise(i, p * 3 + 1) - 0.5) * 1.4 + (tileNoise(i, 99) > 0.5 ? 0 : Math.PI / 2);
       const cx = x + ts * (0.22 + 0.56 * tileNoise(i, p * 3 + 2));
       const cy = y + ts * (0.22 + 0.56 * tileNoise(i, p * 3 + 3));
       drawPrint(ctx, cx, cy, ts * 0.28, ang, p % 2 === 0, P.print);
@@ -328,7 +352,12 @@ export class BoardRenderer {
       ctx.strokeStyle = P.cream;
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 3]);
-      ctx.strokeRect(xOf(this.selected, size) * ts + 1, yOf(this.selected, size) * ts + 1, ts - 2, ts - 2);
+      ctx.strokeRect(
+        xOf(this.selected, size) * ts + 1,
+        yOf(this.selected, size) * ts + 1,
+        ts - 2,
+        ts - 2
+      );
       ctx.setLineDash([]);
     }
     this.drawParticles(ctx, now);
@@ -437,7 +466,15 @@ export class BoardRenderer {
         const fade = 1 - (prog - k) / 7;
         if (fade <= 0) continue;
         ctx.globalAlpha = Math.min(1, fade) * 0.7;
-        drawPrint(ctx, c.x - dy * ts * 0.12, c.y + dx * ts * 0.12, ts * 0.3, Math.atan2(dy, dx) + Math.PI / 2, k % 2 === 0, P.ghost);
+        drawPrint(
+          ctx,
+          c.x - dy * ts * 0.12,
+          c.y + dx * ts * 0.12,
+          ts * 0.3,
+          Math.atan2(dy, dx) + Math.PI / 2,
+          k % 2 === 0,
+          P.ghost
+        );
       }
       ctx.globalAlpha = 1;
     }
@@ -526,7 +563,7 @@ const drawFloor = (ctx: CanvasRenderingContext2D, x: number, y: number, ts: numb
   ctx.strokeRect(x + 0.5, y + 0.5, ts - 1, ts - 1);
 };
 
-export const drawBlock = (
+const drawBlock = (
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -576,7 +613,14 @@ export const drawBlock = (
   }
 };
 
-export const drawCracks = (ctx: CanvasRenderingContext2D, x: number, y: number, ts: number, i: number, t: number) => {
+const drawCracks = (
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  ts: number,
+  i: number,
+  t: number
+) => {
   if (t <= 0) return;
   ctx.strokeStyle = P.crack;
   ctx.lineWidth = Math.max(1, ts * 0.055);
@@ -605,7 +649,7 @@ export const drawCracks = (ctx: CanvasRenderingContext2D, x: number, y: number, 
   }
 };
 
-export const drawPrint = (
+const drawPrint = (
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
@@ -682,7 +726,13 @@ const drawExit = (ctx: CanvasRenderingContext2D, x: number, y: number, ts: numbe
   ctx.strokeRect(x + m, y + m, ts - 2 * m, ts - 2 * m);
 };
 
-export const drawRelic = (ctx: CanvasRenderingContext2D, cx: number, cy: number, ts: number, pulse: number) => {
+const drawRelic = (
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  ts: number,
+  pulse: number
+) => {
   const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, ts * 0.55);
   g.addColorStop(0, `rgba(240, 190, 90, ${0.35 + 0.25 * pulse})`);
   g.addColorStop(1, 'rgba(240, 190, 90, 0)');
@@ -709,7 +759,13 @@ export const drawRelic = (ctx: CanvasRenderingContext2D, cx: number, cy: number,
   ctx.stroke();
 };
 
-const drawKey = (ctx: CanvasRenderingContext2D, cx: number, cy: number, ts: number, pulse: number) => {
+const drawKey = (
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  ts: number,
+  pulse: number
+) => {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(-0.6 + pulse * 0.15);
@@ -727,7 +783,13 @@ const drawKey = (ctx: CanvasRenderingContext2D, cx: number, cy: number, ts: numb
   ctx.restore();
 };
 
-const drawGate = (ctx: CanvasRenderingContext2D, x: number, y: number, ts: number, open: boolean) => {
+const drawGate = (
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  ts: number,
+  open: boolean
+) => {
   ctx.globalAlpha = open ? 0.3 : 1;
   ctx.fillStyle = '#6b4a22';
   ctx.fillRect(x + ts * 0.08, y + ts * 0.06, ts * 0.84, ts * 0.1);

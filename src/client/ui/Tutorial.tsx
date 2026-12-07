@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { setTile, TILE, type Layout } from '../../shared/core/tiles';
 import { sfx, unlockAudio } from '../audio';
 import type { BoardRenderer, GhostWalker } from '../render/board';
-import { Walk } from '../walk';
+import { dirForKey, Walk } from '../walk';
 import { Board } from './Board';
 import { Btn } from './widgets';
 
@@ -13,7 +13,15 @@ import { Btn } from './widgets';
 //   #S..#
 //   #####
 const GRID0 = '#####' + '#...#' + '#.#.#' + '#...#' + '#####';
-const LAYOUT: Layout = { day: 'tutorial', size: 5, start: 16, exit: 8, relics: [], modifier: 'classic', collapsible: 1 };
+const LAYOUT: Layout = {
+  day: 'tutorial',
+  size: 5,
+  start: 16,
+  exit: 8,
+  relics: [],
+  modifier: 'classic',
+  collapsible: 1,
+};
 const ROUTE_A = [16, 11, 6, 7, 8];
 const DOOMED = 6;
 const GHOST_MS = 210;
@@ -23,7 +31,8 @@ type Phase = 'ghosts' | 'collapse' | 'play' | 'done';
 
 const CAPTIONS: Record<Phase, string> = {
   ghosts: 'One maze a day, shared by the whole subreddit. Every explorer leaves footprints…',
-  collapse: '…and a tile walked too often collapses into a wall, signed by whoever took the last step.',
+  collapse:
+    '…and a tile walked too often collapses into a wall, signed by whoever took the last step.',
   play: 'Your turn: the old route is gone. Swipe, tap or use the arrows to find another way out.',
   done: 'Fresh paths score Rarity, late walkers get an Era bonus, and 3 relics hide off the beaten track.',
 };
@@ -43,40 +52,60 @@ export const Tutorial = ({ onClose }: { onClose: () => void }) => {
     timers.push(
       window.setTimeout(() => {
         const now = performance.now() + 400;
-        setGhosts([0, 1, 2].map((k) => ({ tiles: ROUTE_A, start: now + k * GHOST_GAP, msPerTile: GHOST_MS })));
+        setGhosts(
+          [0, 1, 2].map((k) => ({
+            tiles: ROUTE_A,
+            start: now + k * GHOST_GAP,
+            msPerTile: GHOST_MS,
+          }))
+        );
       }, 0)
     );
     [0, 1, 2].forEach((k) => {
       timers.push(
-        window.setTimeout(() => {
-          setCount(k + 1);
-          setWear((w) => {
-            const n = w.slice();
-            for (const t of ROUTE_A) n[t] = (n[t] ?? 0) + 1;
-            return n;
-          });
-          sfx.step();
-        }, 400 + k * GHOST_GAP + ROUTE_A.length * GHOST_MS)
+        window.setTimeout(
+          () => {
+            setCount(k + 1);
+            setWear((w) => {
+              const n = w.slice();
+              for (const t of ROUTE_A) n[t] = (n[t] ?? 0) + 1;
+              return n;
+            });
+            sfx.step();
+          },
+          400 + k * GHOST_GAP + ROUTE_A.length * GHOST_MS
+        )
       );
     });
     timers.push(
-      window.setTimeout(() => {
-        setPhase('collapse');
-        const next = setTile(GRID0, DOOMED, TILE.SEALED);
-        rRef.current?.animate([{ i: DOOMED, kind: 'sealed' }], GRID0);
-        setGrid(next);
-        sfx.crack();
-        window.setTimeout(() => sfx.collapse(), 300);
-      }, 400 + 3 * GHOST_GAP + 200)
+      window.setTimeout(
+        () => {
+          setPhase('collapse');
+          const next = setTile(GRID0, DOOMED, TILE.SEALED);
+          rRef.current?.animate([{ i: DOOMED, kind: 'sealed' }], GRID0);
+          setGrid(next);
+          sfx.crack();
+          window.setTimeout(() => sfx.collapse(), 300);
+        },
+        400 + 3 * GHOST_GAP + 200
+      )
     );
     timers.push(
-      window.setTimeout(() => {
-        setPhase('play');
-        setGhosts([]);
-        const w = new Walk({ grid: setTile(GRID0, DOOMED, TILE.SEALED), layout: LAYOUT, stepLimit: 99, fog: false });
-        walkRef.current = w;
-        setWalk(w);
-      }, 400 + 3 * GHOST_GAP + 2200)
+      window.setTimeout(
+        () => {
+          setPhase('play');
+          setGhosts([]);
+          const w = new Walk({
+            grid: setTile(GRID0, DOOMED, TILE.SEALED),
+            layout: LAYOUT,
+            stepLimit: 99,
+            fog: false,
+          });
+          walkRef.current = w;
+          setWalk(w);
+        },
+        400 + 3 * GHOST_GAP + 2200
+      )
     );
     return () => timers.forEach(clearTimeout);
   }, []);
@@ -97,17 +126,7 @@ export const Tutorial = ({ onClose }: { onClose: () => void }) => {
   useEffect(() => {
     if (phase !== 'play') return;
     const onKey = (e: KeyboardEvent) => {
-      const map: Record<string, 'U' | 'D' | 'L' | 'R'> = {
-        ArrowUp: 'U',
-        ArrowDown: 'D',
-        ArrowLeft: 'L',
-        ArrowRight: 'R',
-        w: 'U',
-        s: 'D',
-        a: 'L',
-        d: 'R',
-      };
-      const d = map[e.key];
+      const d = dirForKey(e.key);
       if (d && walkRef.current) {
         e.preventDefault();
         walkRef.current.step(d);

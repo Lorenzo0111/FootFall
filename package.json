@@ -1,25 +1,27 @@
 {
-  "private": true,
   "name": "footfall-maze",
   "version": "0.0.0",
+  "private": true,
+  "description": "Footfall: one maze a day for the whole subreddit. Every step wears the floor; the crowd wears it down.",
   "license": "BSD-3-Clause",
   "type": "module",
-  "scripts": {
-    "build": "vite build",
-    "deploy": "pnpm test && devvit upload",
-    "dev": "devvit playtest",
-    "launch": "pnpm run deploy && devvit publish",
-    "lint": "eslint 'src/**/*.{ts,tsx}'",
-    "login": "devvit login",
-    "prettier": "prettier --write .",
-    "test:types": "tsc --build",
-    "test:unit": "vitest run",
-    "preview": "vite --config tools/preview/vite.preview.config.ts",
-    "simulate": "tsx scripts/simulate.ts",
-    "test": "vitest run && tsc --build && eslint 'src/**/*.{ts,tsx}'"
-  },
   "engines": {
     "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "devvit playtest",
+    "build": "vite build",
+    "preview": "vite --config tools/preview/vite.preview.config.ts",
+    "simulate": "tsx scripts/simulate.ts",
+    "test": "pnpm test:unit && pnpm typecheck && pnpm lint && pnpm format:check",
+    "test:unit": "vitest run",
+    "typecheck": "tsc --build",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "login": "devvit login",
+    "deploy": "pnpm test && devvit upload",
+    "launch": "pnpm run deploy && devvit publish"
   },
   "dependencies": {
     "@devvit/start": "0.15.3",
@@ -46,6 +48,5 @@
     "typescript-eslint": "8.72.2",
     "vite": "8.3.7",
     "vitest": "^5.1.0"
-  },
-  "description": "Footfall: one maze a day for the whole subreddit. Every step wears the floor; the crowd wears it down."
+  }
 }

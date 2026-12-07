@@ -71,7 +71,16 @@ export const Board = (props: BoardProps) => {
     r.pathLine = props.pathLine ?? EMPTY;
     r.selected = props.selected ?? -1;
     r.showHeat = props.showHeat ?? true;
-  }, [props.layout, props.grid, props.wear, props.threshold, props.ghosts, props.pathLine, props.selected, props.showHeat]);
+  }, [
+    props.layout,
+    props.grid,
+    props.wear,
+    props.threshold,
+    props.ghosts,
+    props.pathLine,
+    props.selected,
+    props.showHeat,
+  ]);
 
   useEffect(() => {
     const r = rRef.current;

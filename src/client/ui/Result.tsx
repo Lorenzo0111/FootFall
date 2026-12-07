@@ -30,13 +30,25 @@ export const ResultPanel = (props: {
       value: s.efficiency,
       sign: '+',
     },
-    { label: 'Rarity', detail: `${r.freshTiles} tiles nobody had walked`, value: s.rarity, sign: '+' },
-    { label: 'Relics', detail: `${r.relics.length} of ${props.view.relicTotal}`, value: s.relics, sign: '+' },
+    {
+      label: 'Rarity',
+      detail: `${r.freshTiles} tiles nobody had walked`,
+      value: s.rarity,
+      sign: '+',
+    },
+    {
+      label: 'Relics',
+      detail: `${r.relics.length} of ${props.view.relicTotal}`,
+      value: s.relics,
+      sign: '+',
+    },
   ];
   return (
     <div className="panel result" aria-live="polite">
       <div className="result-head">
-        <span className="eyebrow">{official ? 'Official walk' : 'Practice walk · not counted'}</span>
+        <span className="eyebrow">
+          {official ? 'Official walk' : 'Practice walk · not counted'}
+        </span>
         <div className="result-total">
           <CountUp value={s.total} ms={1400} delay={rows.length * 180} />
           <small>pts</small>
@@ -72,17 +84,25 @@ export const ResultPanel = (props: {
         <div className="sealed-callout">
           {r.sealed.length > 0 ? (
             <>
-              🧱 Your footsteps <b>sealed {r.sealed.length} {r.sealed.length === 1 ? 'tile' : 'tiles'}</b>. They bear your
-              name now, for everyone walking after you.
+              🧱 Your footsteps{' '}
+              <b>
+                sealed {r.sealed.length} {r.sealed.length === 1 ? 'tile' : 'tiles'}
+              </b>
+              . They bear your name now, for everyone walking after you.
             </>
           ) : (
-            <>⚡ Your footsteps cracked {r.cracked.length} load-bearing {r.cracked.length === 1 ? 'tile' : 'tiles'}.</>
+            <>
+              ⚡ Your footsteps cracked {r.cracked.length} load-bearing{' '}
+              {r.cracked.length === 1 ? 'tile' : 'tiles'}.
+            </>
           )}
         </div>
       )}
       {props.view.note && <p className="muted small center">{props.view.note}</p>}
       <div className="row wrap center">
-        {official && props.onShare && props.share && <ShareButton share={props.share} onShare={props.onShare} />}
+        {official && props.onShare && props.share && (
+          <ShareButton share={props.share} onShare={props.onShare} />
+        )}
         <Btn kind="secondary" onClick={props.onPractice}>
           Practice again
         </Btn>
